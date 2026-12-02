@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-30T17:41:13.682Z",
+  "generatedAt": "2026-12-02T00:39:16.047Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 8568,
+  "totalMatches": 8575,
   "leagues": [
     {
       "code": "E0",
@@ -37,7 +37,7 @@
     {
       "code": "SP1",
       "name": "La Liga",
-      "matches": 518,
+      "matches": 519,
       "seasonsFound": 2,
       "error": null
     },
@@ -58,7 +58,7 @@
     {
       "code": "I1",
       "name": "Serie A",
-      "matches": 508,
+      "matches": 510,
       "seasonsFound": 2,
       "error": null
     },
@@ -100,14 +100,14 @@
     {
       "code": "P1",
       "name": "Primeira Liga",
-      "matches": 411,
+      "matches": 413,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "T1",
       "name": "Süper Lig",
-      "matches": 421,
+      "matches": 423,
       "seasonsFound": 2,
       "error": null
     },
