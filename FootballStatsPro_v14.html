@@ -917,7 +917,8 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
 .global-top-icon{font-size:20px;line-height:1;flex-shrink:0;margin-top:1px}
 .global-top-label{font-family:var(--font-display);font-size:13px;font-weight:800;color:var(--text);letter-spacing:.2px}
 .global-top-sub{font-size:10px;color:var(--muted);margin-top:1px}
-.global-top-list{display:flex;flex-direction:column;gap:0}
+.global-top-list{display:flex;flex-direction:column;gap:2px;max-height:290px;overflow-y:auto;padding-right:4px}
+.global-top-list .top5-row{cursor:pointer;flex-shrink:0}
 
 
 /* [CHANGE 3] Date filter pills — Próximos Partidos */
@@ -6092,6 +6093,55 @@ function renderComboHistoryPage() {
 //  MEJORES 5 ESTADÍSTICAS GLOBALES (todos los fixtures)
 // ══════════════════════════════════════════════════════════════
 
+const TOP_N = 15;
+let TOP_DATA = {};          // filas de cada categoría, para abrir el detalle por índice
+let TOP_H2H = [];           // partidos del detalle abierto
+
+// Qué se resalta de cada partido jugado, según la estadística elegida
+const TOP_STAT = {
+  over25:   m => ({ v: m.FTHG + m.FTAG, txt: (m.FTHG + m.FTAG) + ' goles', ok: m.FTHG + m.FTAG > 2 }),
+  btts:     m => ({ v: (m.FTHG > 0 && m.FTAG > 0) ? 1 : 0, txt: (m.FTHG > 0 && m.FTAG > 0) ? 'Ambos marcaron' : 'No marcaron ambos', ok: m.FTHG > 0 && m.FTAG > 0 }),
+  corners:  m => ({ v: m.HC + m.AC, txt: `${m.HC + m.AC} córners (${m.HC}-${m.AC})` }),
+  yellow:   m => ({ v: m.HY + m.AY, txt: `${m.HY + m.AY} amarillas (${m.HY}-${m.AY})` }),
+  winLocal: (m, home) => { const g = (m.HomeTeam === home && m.FTR === 'H') || (m.AwayTeam === home && m.FTR === 'A'); return { v: g ? 1 : 0, txt: g ? 'Ganó ' + home : (m.FTR === 'D' ? 'Empate' : 'Perdió ' + home), ok: g }; },
+  shots:    m => ({ v: m.HS + m.AS, txt: `${m.HS + m.AS} tiros (${m.HS}-${m.AS})` }),
+  shotsOn:  m => ({ v: m.HST + m.AST, txt: `${m.HST + m.AST} a puerta (${m.HST}-${m.AST})` }),
+  fouls:    m => ({ v: m.HF + m.AF, txt: `${m.HF + m.AF} faltas (${m.HF}-${m.AF})` })
+};
+
+function openTopDetail(key, i) {
+  const d = TOP_DATA[key];
+  const x = d && d.rows[i];
+  if (!x) return;
+  TOP_H2H = MATCHES.filter(m =>
+    (m.HomeTeam === x.home && m.AwayTeam === x.away) || (m.HomeTeam === x.away && m.AwayTeam === x.home)
+  ).sort((a, b) => b.Date.localeCompare(a.Date)).slice(0, 10);
+
+  const stats = TOP_H2H.map(m => TOP_STAT[key](m, x.home));
+  const siNo = key === 'btts' || key === 'winLocal';
+  const resumen = !stats.length ? '' : siNo
+    ? `Se dio en ${stats.filter(t => t.ok).length} de ${stats.length} enfrentamientos`
+    : `Promedio entre ellos: ${(stats.reduce((a, t) => a + t.v, 0) / stats.length).toFixed(1)}` +
+      (key === 'over25' ? ` · Over 2.5 en ${stats.filter(t => t.ok).length} de ${stats.length}` : '');
+
+  const filas = TOP_H2H.map((m, j) => `<div onclick="showMatchModal(TOP_H2H[${j}])" style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:8px;cursor:pointer">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
+        <span style="color:var(--text)">${m.HomeTeam} <b>${m.FTHG}-${m.FTAG}</b> ${m.AwayTeam}</span>
+        <span style="color:var(--muted);font-size:10px;white-space:nowrap">${m.Date}</span>
+      </div>
+      <div style="margin-top:6px;font-family:var(--font-display);font-size:16px;font-weight:900;color:${stats[j].ok === false ? 'var(--muted)' : d.cat.color}">${d.cat.icon} ${stats[j].txt}</div>
+    </div>`).join('');
+
+  document.getElementById('matchModalBox').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:11px;color:var(--muted)">${d.cat.icon} ${d.cat.label} · ${x.league}</div>
+    <div style="font-size:17px;font-weight:800;color:var(--text);margin:4px 0">${x.home} vs ${x.away}</div>
+    <div style="font-family:var(--font-display);font-size:26px;font-weight:900;color:${d.cat.color}">${d.cat.fmt(x[key])} <span style="font-size:11px;color:var(--muted);font-weight:500">${d.cat.sub}</span></div>
+    <div style="font-size:12px;color:var(--muted2);margin:6px 0 12px">${resumen}</div>
+    ${filas || '<div class="no-data-msg" style="padding:14px">No hay partidos entre estos dos equipos en el historial cargado.</div>'}`;
+  document.getElementById('matchModal').style.display = 'flex';
+}
+
 // [FIX] renderGlobalTop5 — respeta filtro de fecha activo en Próximos Partidos
 function renderGlobalTop5() {
   if (!STATE.fixtures || !STATE.fixtures.length) return '';
@@ -6142,7 +6192,9 @@ function renderGlobalTop5() {
     const medalBg = ['rgba(251,191,36,.15)','rgba(148,163,184,.12)','rgba(205,124,58,.12)'];
     const medals  = ['🥇','🥈','🥉'];
 
-    const top3 = sorted.slice(0,3).map((x,i) => {
+    TOP_DATA[cat.key] = { cat, rows: sorted.slice(0, TOP_N) };
+
+    const top3 = TOP_DATA[cat.key].rows.map((x,i) => {
       const stHome = getTeamStanding(x.home, x.league);
       const stAway = getTeamStanding(x.away, x.league);
       const posClr = p => p===1?'#fbbf24':p===2?'#94a3b8':p===3?'#cd7c3a':p<=6?'var(--accent)':p<=10?'var(--blue)':'var(--muted2)';
@@ -6154,8 +6206,8 @@ function renderGlobalTop5() {
       const cachedH = bmap[normTeamName(x.home||'').toLowerCase()] || ph(x.home);
       const cachedA = bmap[normTeamName(x.away||'').toLowerCase()] || ph(x.away);
       const uid = 'top5-' + cat.key.replace(/[^a-z0-9]/gi,'') + '-' + i;
-      return `<div class="top5-row" style="background:${medalBg[i]}">
-        <span style="font-size:15px;flex-shrink:0;min-width:18px">${medals[i]}</span>
+      return `<div class="top5-row" style="background:${medalBg[i] || 'transparent'}" onclick="openTopDetail('${cat.key}',${i})">
+        <span style="font-size:15px;flex-shrink:0;min-width:18px">${medals[i] || i + 1}</span>
         <div style="flex:1;min-width:0;overflow:hidden">
           <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px">
             <img id="${uid}-h" src="${cachedH}" style="width:20px;height:20px;object-fit:contain;border-radius:3px;flex-shrink:0" onerror="this.src='${ph(x.home)}'">
@@ -6183,7 +6235,7 @@ function renderGlobalTop5() {
           <div class="global-top-sub">${cat.sub}</div>
         </div>
       </div>
-      <div>${top3}</div>
+      <div class="global-top-list">${top3}</div>
     </div>`;
   }).join('');
 
@@ -6193,7 +6245,7 @@ function renderGlobalTop5() {
   setTimeout(() => {
     const seen = new Set();
     for (const cat of categories) {
-      const sorted2 = [...allPicks].filter(x => x[cat.key] > 0).sort((a,b) => b[cat.key]-a[cat.key]).slice(0,3);
+      const sorted2 = [...allPicks].filter(x => x[cat.key] > 0).sort((a,b) => b[cat.key]-a[cat.key]).slice(0,TOP_N);
       sorted2.forEach((x, i) => {
         const uid = 'top5-' + cat.key.replace(/[^a-z0-9]/gi,'') + '-' + i;
         const lg = x.league || '';
@@ -6220,7 +6272,7 @@ function renderGlobalTop5() {
     <div class="chart-box-header">
       <div style="flex:1">
         <div class="chart-box-title">🏅 Top estadísticas${activeFilters?' — '+activeFilters:''}</div>
-        <div class="chart-box-sub">Top 3 por categoría · ${fixtures.length} partido${fixtures.length!==1?'s':''} analizados</div>
+        <div class="chart-box-sub">Desliza cada lista y toca un partido · ${fixtures.length} partido${fixtures.length!==1?'s':''} analizados</div>
       </div>
       <button onclick="exportTopStatsExcel()"
         style="display:inline-flex;align-items:center;gap:6px;background:rgba(126,217,87,.1);border:1px solid rgba(126,217,87,.3);color:var(--accent);padding:7px 14px;border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:12px;font-weight:700;white-space:nowrap;transition:.2s"
@@ -7114,9 +7166,21 @@ async function exportTopStatsExcel() {
   await saveWorkbookFile(wb, filename);
 }
 
+// Al abrir la app se traen solos los datos publicados: próximos partidos
+// siempre, histórico una vez al día. Si el usuario cargó su propio Excel
+// histórico, ese no se pisa.
+async function autoActualizar() {
+  await loadFixturesFromMirror();
+  const archivo = localStorage.getItem('fsp_matches_file') || '';
+  const ts = localStorage.getItem('fsp_matches_ts');
+  const propio = archivo && !archivo.startsWith('football-data');
+  if (!propio && (!ts || new Date(ts).toDateString() !== new Date().toDateString())) await loadFromFootballData();
+}
+
 document.addEventListener('DOMContentLoaded', function() {
   AUTH.init();
   init();
+  autoActualizar();
 });
 
 </script>

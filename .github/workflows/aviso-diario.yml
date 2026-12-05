@@ -1,0 +1,23 @@
+name: Aviso diario de cuotas
+
+on:
+  schedule:
+    - cron: '17 11 * * *'  # 06:17 hora de Colombia (GitHub puede atrasarlo)
+  workflow_dispatch: {}
+
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Traer cuotas frescas (si falla, usa la ultima copia)
+        run: node scripts/fetch-fixtures.js
+        continue-on-error: true
+      - name: Enviar aviso
+        run: node scripts/aviso-diario.js
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

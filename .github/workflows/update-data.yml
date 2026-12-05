@@ -2,7 +2,7 @@ name: Update football-data.co.uk mirror
 
 on:
   schedule:
-    - cron: '0 6 * * *'  # todos los dias a las 06:00 UTC
+    - cron: '0 10 * * *'  # 05:00 hora de Colombia (GitHub puede atrasarlo)
   workflow_dispatch: {}
 
 permissions:
