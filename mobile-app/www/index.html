@@ -5503,7 +5503,14 @@ const miCuota = (f, pick) => (MIS_CUOTAS[claveCuota(f, pick)] || {})[MI_CASA] ||
 // La cuota con la que se compara: la real si existe; si no, la justa (1 / probabilidad).
 const cuotaDe = pick => pick.hasRealOdds ? pick.odds : 1 / pick.prob;
 const picksElegibles = (f, mercado) => [...oddsPicksForFixture(f), ...statPicksForFixture(f)]
-  .filter(p => (mercado === 'all' || p.market === mercado) && (miCuota(f, p) || cuotaDe(p)) >= MIN_COMBO_ODDS - 0.001);
+  .filter(p => (mercado === 'all' || p.market === mercado) && elegible(f, p));
+// Manda la cuota de la casa. Una escrita a mano nunca esconde la fila: se ve el veredicto.
+function elegible(f, p) {
+  const min = MIN_COMBO_ODDS - 0.001, clave = claveCuota(f, p);
+  const mano = (MIS_CUOTAS[clave] || {})[MI_CASA];
+  if (mano) return mano >= min || cuotaDe(p) >= min;
+  return (cuotaAuto(clave) || cuotaDe(p)) >= min;
+}
 // Si la cuenta de la app difiere más de 25% de la casa, casi siempre falla la app.
 const convieneDe = (cuota, prob) => !!cuota && cuota >= MIN_COMBO_ODDS && cuota * prob > 1 && cuota * prob <= 1.25;
 
