@@ -5321,6 +5321,117 @@ function mostrarAcierto(det) {
   det.querySelector('div').innerHTML = `<div style="font-size:11px;color:var(--muted);margin:8px 0">Picks del historial donde la app habría dicho 60% o más. Entre paréntesis, cuántos fueron. Acertar en el pasado no asegura nada hacia adelante.</div>${filas}`;
 }
 
+// ── INICIO CUOTAS AUTOMATICAS ────────────────────────────────
+// Cuotas de la casa vía OddsPapi, pedidas desde este equipo con la clave del
+// usuario (no se publican). scripts/probar-oddspapi.js ejecuta este bloque.
+const CASAS_API = { Betplay: 'betplay', Rushbet: 'rushbet.co' };
+const ALIAS_EQUIPOS = {
+  'man united': 'manchester united', 'man city': 'manchester city', 'nottm forest': 'nottingham forest',
+  'sp lisbon': 'sporting', 'sp braga': 'braga', 'ath madrid': 'atletico madrid', 'ath bilbao': 'athletic bilbao',
+  'mgladbach': 'monchengladbach', 'ein frankfurt': 'eintracht frankfurt', 'wolves': 'wolverhampton',
+  'buyuksehyr': 'basaksehir', 'paris sg': 'paris saint germain', 'for sittard': 'fortuna sittard',
+  'sheffield weds': 'sheffield wednesday', 'qpr': 'queens park rangers', 'st etienne': 'saint etienne'
+};
+
+function palabrasEquipo(nombre) {
+  let n = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  n = ALIAS_EQUIPOS[n] || n;
+  return n.split(' ').filter(p => p && !['fc', 'afc', 'cf', 'sc', 'ac', 'cd', 'ud', 'club', 'de', 'sv', 'ssc', 'as'].includes(p));
+}
+
+// 0 a 1: qué parte de las palabras del nombre más corto aparece en el otro.
+function parecidoEquipo(a, b) {
+  let x = palabrasEquipo(a), y = palabrasEquipo(b);
+  if (x.length > y.length) [x, y] = [y, x];
+  if (!x.length) return 0;
+  const igual = (p, q) => p === q || (Math.min(p.length, q.length) >= 3 && (p.startsWith(q) || q.startsWith(p)));
+  return x.filter(p => y.some(q => igual(p, q))).length / x.length;
+}
+
+async function pedirOdds(ruta, params, key) {
+  await new Promise(r => setTimeout(r, 2100)); // límite de frecuencia del servicio
+  const url = new URL('https://api.oddspapi.io/v4/' + ruta);
+  Object.entries({ ...params, apiKey: key }).forEach(([k, v]) => url.searchParams.set(k, v));
+  const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+  const cuerpo = await r.json().catch(() => null);
+  if (!r.ok) {
+    const codigo = cuerpo?.error?.code || '';
+    throw new Error(r.status === 401 ? 'La clave no es válida' : codigo === 'REQUEST_LIMIT_EXCEEDED' ? 'Se acabó el cupo del mes' : `OddsPapi respondió ${r.status} ${codigo}`);
+  }
+  return cuerpo;
+}
+
+// Solo los mercados que la app sabe comparar, con la misma línea.
+const MERCADOS_ODDS = [
+  ['Full Time Result', null, { '1': h => '1X2 — Gana ' + h, 'X': () => '1X2 — Empate', '2': (h, a) => '1X2 — Gana ' + a }],
+  ['Both Teams To Score', null, { Yes: () => 'BTTS — Ambos marcan' }],
+  ['Over Under Full Time', 2.5, { Over: () => 'Over 2.5 goles', Under: () => 'Under 2.5 goles' }],
+  ['Corners - Over Under Full Time', 9.5, { Over: () => 'Corners — Más de 9.5 córners', Under: () => 'Corners — Menos de 9.5 córners' }],
+  ['Bookings - Over Under Full Time', 3.5, { Over: () => 'Tarjetas — Más de 3.5 amarillas', Under: () => 'Tarjetas — Menos de 3.5 amarillas' }]
+];
+
+async function mercadosOdds(key) {
+  const todos = await pedirOdds('markets', {}, key);
+  const out = {};
+  for (const m of todos) {
+    if (m.sportId !== 10 || m.period !== 'fulltime') continue;
+    const q = MERCADOS_ODDS.findIndex(([nombre, linea]) => m.marketName === nombre && (linea == null || m.handicap === linea));
+    if (q < 0) continue;
+    const salidas = {};
+    for (const o of m.outcomes || []) if (MERCADOS_ODDS[q][2][o.outcomeName]) salidas[o.outcomeId] = o.outcomeName;
+    out[m.marketId] = { q, salidas };
+  }
+  return { mercados: out };
+}
+
+async function bajarCuotas(fixtures, casa, key, guardados) {
+  const slug = CASAS_API[casa];
+  if (!slug) throw new Error(casa + ' no está disponible automáticamente');
+  const defs = guardados || await mercadosOdds(key);
+  const ahora = Date.now();
+  const iso = t => new Date(t).toISOString().slice(0, 19) + 'Z';
+  const eventos = await pedirOdds('fixtures', { sportId: 10, from: iso(ahora), to: iso(ahora + 4 * 86400e3), hasOdds: true, bookmakers: slug }, key);
+
+  // Mismo horario de inicio y nombres parecidos.
+  const pares = new Map();
+  const ligas = new Set();
+  for (const f of fixtures) {
+    const inicio = new Date(f.date + 'T' + String(f.time || '').slice(0, 5)).getTime();
+    if (!(inicio > ahora)) continue;
+    let mejor = null, nota = 1;
+    for (const e of eventos) {
+      if (Math.abs(Date.parse(e.startTime) - inicio) > 20 * 60e3) continue;
+      if (/women|femen|\bU\d\d\b|reserve|esoccer|virtual|simulated/i.test(`${e.categoryName} ${e.tournamentName} ${e.participant1Name}`)) continue;
+      const h = parecidoEquipo(f.home, e.participant1Name), a = parecidoEquipo(f.away, e.participant2Name);
+      const n = h + a;
+      if (Math.max(h, a) >= 1 && n >= nota) { mejor = e; nota = n + 0.001; }
+    }
+    if (mejor) { pares.set(mejor.fixtureId, f); ligas.add(mejor.tournamentId); }
+  }
+
+  const cuotas = {}, conCuota = new Set(), ids = [...ligas];
+  for (let i = 0; i < ids.length; i += 5) {
+    const lista = await pedirOdds('odds-by-tournaments', { tournamentIds: ids.slice(i, i + 5).join(','), bookmaker: slug }, key);
+    for (const ev of lista || []) {
+      const f = pares.get(ev.fixtureId), dato = ev.bookmakerOdds?.[slug];
+      if (!f || !dato || dato.suspended) continue;
+      for (const [id, m] of Object.entries(dato.markets || {})) {
+        const def = defs.mercados[id];
+        if (!def || m.marketActive === false) continue;
+        for (const [oid, o] of Object.entries(m.outcomes || {})) {
+          const p = o.players?.['0'], salida = def.salidas[oid];
+          if (!salida || !p || p.active === false || !(p.price > 1)) continue;
+          const etiqueta = MERCADOS_ODDS[def.q][2][salida](f.home, f.away);
+          cuotas[[f.date, f.home, f.away, etiqueta].join('|')] = p.price;
+          conCuota.add(ev.fixtureId);
+        }
+      }
+    }
+  }
+  return { ts: ahora, cuotas, partidos: conCuota.size, pedidos: pares.size, defs: { mercados: defs.mercados } };
+}
+// ── FIN CUOTAS AUTOMATICAS ───────────────────────────────────
+
 // ── Cuotas de mi casa de apuestas ────────────────────────────
 const MIN_COMBO_ODDS = 1.45;
 const CASAS = ['Betplay', 'Rushbet', 'Betsson'];
@@ -5328,16 +5439,78 @@ let MIS_CUOTAS = JSON.parse(localStorage.getItem('fsp_mis_cuotas') || '{}');
 let MI_CASA = localStorage.getItem('fsp_mi_casa') || CASAS[0];
 let COMBO_FIXTURES = [], COMBO_KEYS = [];
 
+let AUTO_CUOTAS = JSON.parse(localStorage.getItem('fsp_auto_cuotas') || '{}');
+let AUTO_ESTADO = '';
+// Una cuota automática de más de 36 horas ya no sirve para decidir.
+const cuotaAuto = clave => {
+  const c = AUTO_CUOTAS[MI_CASA];
+  return c && Date.now() - c.ts < 36 * 3600e3 ? c.cuotas[clave] || null : null;
+};
+
+async function actualizarCuotasAuto() {
+  const key = localStorage.getItem('fsp_odds_key');
+  const casa = MI_CASA;
+  if (!key || !CASAS_API[casa] || actualizarCuotasAuto.ocupado) return;
+  actualizarCuotasAuto.ocupado = true;
+  AUTO_ESTADO = '⏳ Trayendo cuotas de ' + casa + '…';
+  repintarCombos();
+  try {
+    const guardados = JSON.parse(localStorage.getItem('fsp_odds_mercados') || 'null');
+    const r = await bajarCuotas(STATE.fixtures.filter(f => !f.manual), casa, key, guardados);
+    AUTO_CUOTAS[casa] = { ts: r.ts, cuotas: r.cuotas, partidos: r.partidos };
+    localStorage.setItem('fsp_odds_mercados', JSON.stringify(r.defs));
+    localStorage.setItem('fsp_auto_cuotas', JSON.stringify(AUTO_CUOTAS));
+    AUTO_ESTADO = '';
+  } catch (e) {
+    AUTO_ESTADO = '✗ ' + e.message;
+  }
+  actualizarCuotasAuto.ocupado = false;
+  repintarCombos();
+}
+
+function conectarCuotas() {
+  const v = (document.getElementById('oddsKeyInput')?.value || '').trim();
+  if (!v) return;
+  localStorage.setItem('fsp_odds_key', v);
+  actualizarCuotasAuto();
+}
+
+function desconectarCuotas() {
+  ['fsp_odds_key', 'fsp_auto_cuotas', 'fsp_odds_mercados'].forEach(k => localStorage.removeItem(k));
+  AUTO_CUOTAS = {};
+  AUTO_ESTADO = '';
+  repintarCombos();
+}
+
+function panelCuotasAuto() {
+  const estilo = 'font-size:11px;color:var(--muted);margin-bottom:10px';
+  if (!CASAS_API[MI_CASA]) return `<div style="${estilo}">${MI_CASA} no tiene cuotas automáticas: escríbelas a mano.</div>`;
+  const boton = (texto, accion) => `<button class="fixture-filter-pill" style="font-size:11px;padding:5px 10px" onclick="${accion}">${texto}</button>`;
+  if (!localStorage.getItem('fsp_odds_key')) {
+    return `<div style="${estilo}">Cuotas automáticas: pega tu clave de OddsPapi (se guarda solo en este equipo).<br>
+      <input id="oddsKeyInput" type="password" autocomplete="off" placeholder="Clave de OddsPapi" style="margin:6px 6px 0 0;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px;font-size:12px">
+      ${boton('Conectar', 'conectarCuotas()')}</div>`;
+  }
+  const c = AUTO_CUOTAS[MI_CASA];
+  const estado = AUTO_ESTADO || (c ? `✓ Cuotas de ${MI_CASA}: ${c.partidos} partidos · ${new Date(c.ts).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}` : 'Sin cuotas todavía.');
+  return `<div style="${estilo};display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>${estado}</span>
+    ${boton('Actualizar cuotas', 'actualizarCuotasAuto()')}${boton('Quitar clave', 'desconectarCuotas()')}</div>`;
+}
+
 const claveCuota = (f, pick) => [f.date, f.home, f.away, pick.label.replace(/ \(histórico.*\)$/, '')].join('|');
-const miCuota = (f, pick) => (MIS_CUOTAS[claveCuota(f, pick)] || {})[MI_CASA] || null;
+// Lo que escribas a mano manda sobre la cuota automática.
+const miCuota = (f, pick) => (MIS_CUOTAS[claveCuota(f, pick)] || {})[MI_CASA] || cuotaAuto(claveCuota(f, pick));
 // La cuota con la que se compara: la real si existe; si no, la justa (1 / probabilidad).
 const cuotaDe = pick => pick.hasRealOdds ? pick.odds : 1 / pick.prob;
 const picksElegibles = (f, mercado) => [...oddsPicksForFixture(f), ...statPicksForFixture(f)]
-  .filter(p => (mercado === 'all' || p.market === mercado) && cuotaDe(p) >= MIN_COMBO_ODDS - 0.001);
+  .filter(p => (mercado === 'all' || p.market === mercado) && (miCuota(f, p) || cuotaDe(p)) >= MIN_COMBO_ODDS - 0.001);
+// Si la cuenta de la app difiere más de 25% de la casa, casi siempre falla la app.
+const convieneDe = (cuota, prob) => !!cuota && cuota >= MIN_COMBO_ODDS && cuota * prob > 1 && cuota * prob <= 1.25;
 
 function veredicto(cuota, prob) {
   if (!cuota) return '';
   if (cuota < MIN_COMBO_ODDS) return `<span style="color:var(--muted)">Menor a ${MIN_COMBO_ODDS.toFixed(2)}</span>`;
+  if (cuota * prob > 1.25) return `<span style="color:var(--accent3)">⚠️ La casa lo ve en ${Math.round(100 / cuota)}%: desconfía</span>`;
   return cuota * prob > 1
     ? '<span style="color:var(--accent)">✅ Conviene</span>'
     : `<span style="color:var(--red)">❌ Paga poco (mínimo ${(1 / prob).toFixed(2)})</span>`;
@@ -5859,7 +6032,8 @@ function renderBestCombos(fixtures) {
     <select onchange="elegirCasa(this.value)" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:5px 8px;font-size:12px">
       ${CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}
     </select>
-  </div>`;
+  </div>
+  ${panelCuotasAuto()}`;
 
   const picks = COMBO_FIXTURES.map(f => {
     let cands = picksElegibles(f, soloStats ? 'all' : marketFilter);
@@ -5867,9 +6041,10 @@ function renderBestCombos(fixtures) {
     // En un solo mercado, una cuota real manda sobre la estimación.
     if (marketFilter !== 'all' && !soloStats && cands.some(p => p.hasRealOdds)) cands = cands.filter(p => p.hasRealOdds);
     if (!cands.length) return null;
-    const pick = cands.reduce((a, b) => (b.prob > a.prob ? b : a));
-    return { f, pick, mia: miCuota(f, pick) };
-  }).filter(Boolean).sort((a, b) => b.pick.prob - a.pick.prob);
+    const buenas = cands.filter(p => convieneDe(miCuota(f, p), p.prob));
+    const pick = (buenas.length ? buenas : cands).reduce((a, b) => (b.prob > a.prob ? b : a));
+    return { f, pick, mia: miCuota(f, pick), buena: buenas.length > 0 };
+  }).filter(Boolean).sort((a, b) => (b.buena - a.buena) || (b.pick.prob - a.pick.prob));
 
   if (!picks.length) {
     return `<div class="chart-box" id="combosBox" style="margin-bottom:16px">
@@ -5881,7 +6056,7 @@ function renderBestCombos(fixtures) {
 
   // Una combinada se juega en una sola casa: primero las cuotas que escribiste
   // y convienen; si no hay dos, las de referencia; si tampoco, la cuota justa.
-  const mias = picks.filter(p => p.mia && p.mia >= MIN_COMBO_ODDS && p.mia * p.pick.prob > 1);
+  const mias = picks.filter(p => p.buena);
   const referencia = picks.filter(p => !p.mia && p.pick.hasRealOdds);
   const tipo = mias.length >= 2 ? 'casa' : referencia.length >= 2 ? 'referencia' : 'justa';
   const comboEligible = (tipo === 'casa' ? mias : tipo === 'referencia' ? referencia : picks.filter(p => !p.mia)).slice(0, 8);
@@ -5933,7 +6108,7 @@ function renderBestCombos(fixtures) {
   };
 
   const explica = {
-    casa: `Combinadas armadas con las cuotas de ${MI_CASA} que escribiste y que convienen.`,
+    casa: `Combinadas armadas con las cuotas de ${MI_CASA} que convienen, ordenadas de más a menos probable.`,
     referencia: `Combinadas con cuotas de referencia (football-data.co.uk, solo 1X2 y goles), no necesariamente las de ${MI_CASA}.`,
     justa: `Sin cuotas reales para este mercado: la cuota es la justa, o sea el mínimo que debería pagarte ${MI_CASA}.`
   }[tipo];
@@ -7329,6 +7504,8 @@ async function exportTopStatsExcel() {
 // histórico, ese no se pisa.
 async function autoActualizar() {
   await loadFixturesFromMirror();
+  const previas = AUTO_CUOTAS[MI_CASA];
+  if (!previas || new Date(previas.ts).toDateString() !== new Date().toDateString()) actualizarCuotasAuto();
   const archivo = localStorage.getItem('fsp_matches_file') || '';
   const ts = localStorage.getItem('fsp_matches_ts');
   const propio = archivo && !archivo.startsWith('football-data');
