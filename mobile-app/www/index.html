@@ -1633,6 +1633,8 @@ let STATE = {
   fixtureView:  'cards',
   fixtureFilterDate:   '',  // filtro de fecha activo
   fixtureFilterLeague: '',  // filtro de liga activo
+  fixtureFilterFrom:   '',  // hora mínima HH:MM
+  fixtureFilterTo:     '',  // hora máxima HH:MM
   // Partidos agregados a mano (con o sin cuotas propias) cuando la fuente
   // automática no trae el partido o está caída -- se guardan aparte de
   // fsp_fixtures para que sobrevivan cualquier recarga del espejo/Excel.
@@ -2648,9 +2650,8 @@ function renderFixturePageV9() {
   const allDatesAll = [...new Set(STATE.fixtures.map(f => f.date||'').filter(Boolean))].sort();
 
   // Aplicar filtros
-  let fixtures = STATE.fixtures;
-  if (filterLeague) fixtures = fixtures.filter(f => (f.league||'') === filterLeague);
-  if (filterDate)   fixtures = fixtures.filter(f => (f.date||'')   === filterDate);
+  const fixtures = filtrarPartidos();
+  const filtroHora = textoFiltroHora();
 
   // Agrupar por fecha
   const byDate = {};
@@ -2670,7 +2671,7 @@ function renderFixturePageV9() {
   // ── KPIs ────────────────────────────────────────────────────
   let html = `<div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
     <div class="kpi-card c-blue" style="flex:none;padding:10px 16px">
-      <div class="kpi-label">Partidos${filterLeague||filterDate?' (filtrados)':''}</div>
+      <div class="kpi-label">Partidos${filterLeague||filterDate||filtroHora?' (filtrados)':''}</div>
       <div class="kpi-value" style="font-size:22px">${totalM}${totalM!==totalAll?'<span style="font-size:12px;color:var(--muted2)"> / '+totalAll+'</span>':''}</div>
     </div>
     <div class="kpi-card c-green" style="flex:none;padding:10px 16px">
@@ -2749,13 +2750,16 @@ function renderFixturePageV9() {
       html += `</div></div>`;
     }
 
+    html += filaFiltroHora();
+
     // Indicador de filtros activos
-    if (filterLeague || filterDate) {
+    if (filterLeague || filterDate || filtroHora) {
       html += `<div class="fixture-filter-active">
         <span>🔍 Filtros activos:</span>
         ${filterLeague ? `<span class="fixture-active-tag">${filterLeague} <button onclick="fixtureFilterByLeague('')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
         ${filterDate   ? `<span class="fixture-active-tag">${filterDate} <button onclick="fixtureFilterByDate('')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
-        <button onclick="fixtureFilterByLeague('');fixtureFilterByDate('')"
+        ${filtroHora ? `<span class="fixture-active-tag">🕐 ${filtroHora} <button onclick="fixtureFilterByTime('','')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
+        <button onclick="limpiarFiltrosFixtures()"
           style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;text-decoration:underline;font-family:var(--font-body)">
           Limpiar filtros
         </button>
@@ -2801,7 +2805,7 @@ function renderFixturePageV9() {
       <div class="fixture-empty-icon" style="font-size:36px">🔍</div>
       <div class="fixture-empty-title" style="font-size:16px">Sin partidos con estos filtros</div>
       <button class="fixture-filter-pill active" style="margin-top:12px"
-              onclick="fixtureFilterByLeague('');fixtureFilterByDate('')">
+              onclick="limpiarFiltrosFixtures()">
         ✕ Limpiar todos los filtros
       </button>
     </div>`;
@@ -5056,6 +5060,76 @@ function loadFixturesJson(input) {
 const FDCO_FIXTURES_URL = 'https://seanbaace-ship-it.github.io/football-stats-pro/data/fixtures.json';
 const FDCO_FIXTURES_META_URL = 'https://seanbaace-ship-it.github.io/football-stats-pro/data/fixtures-meta.json';
 
+// football-data publica la hora de Inglaterra: se pasa a la hora del dispositivo.
+function aHoraLocal(f) {
+  const d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(f.date || ''), t = /^(\d{1,2}):(\d\d)/.exec(f.time || '');
+  if (f.manual || f.tz === 'local' || !d || !t) return f;
+  const base = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
+  const p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(base).forEach(x => p[x.type] = x.value);
+  const desfase = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - base;
+  const l = new Date(base - desfase), dos = n => String(n).padStart(2, '0');
+  return { ...f, tz: 'local',
+    date: l.getFullYear() + '-' + dos(l.getMonth() + 1) + '-' + dos(l.getDate()),
+    time: dos(l.getHours()) + ':' + dos(l.getMinutes()) };
+}
+
+// Filtros de liga, fecha y hora de Próximos Partidos (lista, combinadas, top y Excel).
+function filtrarPartidos() {
+  const { fixtureFilterLeague: liga, fixtureFilterDate: fecha, fixtureFilterFrom: desde, fixtureFilterTo: hasta } = STATE;
+  return (STATE.fixtures || []).filter(f => {
+    if (liga && (f.league || '') !== liga) return false;
+    if (fecha && (f.date || '') !== fecha) return false;
+    if (!desde && !hasta) return true;
+    const m = /^(\d{1,2}):(\d\d)/.exec(f.time || '');
+    if (!m) return false;
+    const h = m[1].padStart(2, '0') + ':' + m[2];
+    const a = desde || '00:00', b = hasta || '23:59';
+    return a <= b ? (h >= a && h <= b) : (h >= a || h <= b); // a > b: cruza la medianoche
+  });
+}
+
+function textoHora(h) {
+  const [hh, mm] = h.split(':').map(Number);
+  return (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' a.m.' : ' p.m.');
+}
+
+function textoFiltroHora() {
+  const d = STATE.fixtureFilterFrom, h = STATE.fixtureFilterTo;
+  if (d && h) return textoHora(d) + ' a ' + textoHora(h);
+  return d ? 'desde ' + textoHora(d) : h ? 'hasta ' + textoHora(h) : '';
+}
+
+function fixtureFilterByTime(desde, hasta) {
+  STATE.fixtureFilterFrom = desde;
+  STATE.fixtureFilterTo = hasta;
+  renderFixturePageV9();
+}
+
+function limpiarFiltrosFixtures() {
+  STATE.fixtureFilterLeague = STATE.fixtureFilterDate = '';
+  fixtureFilterByTime('', '');
+}
+
+function filaFiltroHora() {
+  const d = STATE.fixtureFilterFrom, h = STATE.fixtureFilterTo;
+  const horas = Array.from({ length: 48 }, (_, i) => String(i >> 1).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
+  const opciones = (sel, extra) => '<option value="">Cualquiera</option>' + horas.concat(extra)
+    .map(v => `<option value="${v}" ${v === sel ? 'selected' : ''}>${textoHora(v)}</option>`).join('');
+  const estilo = 'background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:12px';
+  const atajos = [['Todas', '', ''], ['Mañana', '05:00', '11:59'], ['Tarde', '12:00', '17:59'], ['Noche', '18:00', '23:59']];
+  return `<div class="fixture-filter-row">
+    <span class="fixture-filter-label">🕐 Hora</span>
+    <div class="fixture-filter-pills" style="align-items:center">
+      ${atajos.map(([n, a, b]) => `<button class="fixture-filter-pill ${d === a && h === b ? 'active' : ''}" onclick="fixtureFilterByTime('${a}','${b}')">${n}</button>`).join('')}
+      <label style="font-size:12px;color:var(--muted)">Desde <select id="fxDesde" style="${estilo}" onchange="fixtureFilterByTime(this.value, STATE.fixtureFilterTo)">${opciones(d, [])}</select></label>
+      <label style="font-size:12px;color:var(--muted)">Hasta <select id="fxHasta" style="${estilo}" onchange="fixtureFilterByTime(STATE.fixtureFilterFrom, this.value)">${opciones(h, ['11:59', '17:59', '23:59'])}</select></label>
+    </div>
+  </div>`;
+}
+
 async function loadFixturesFromMirror() {
   const btn    = document.getElementById('fdcoFixturesBtn');
   const status = document.getElementById('fdcoFixturesStatus');
@@ -5068,8 +5142,9 @@ async function loadFixturesFromMirror() {
       fetch(FDCO_FIXTURES_META_URL, { signal: AbortSignal.timeout(15000) }).catch(() => null)
     ]);
     if (!fxRes.ok) throw new Error(`HTTP ${fxRes.status}`);
-    const fixtures = await fxRes.json();
-    if (!Array.isArray(fixtures) || !fixtures.length) throw new Error('El archivo de datos llegó vacío');
+    const crudos = await fxRes.json();
+    if (!Array.isArray(crudos) || !crudos.length) throw new Error('El archivo de datos llegó vacío');
+    const fixtures = crudos.map(aHoraLocal);
 
     const meta = metaRes && metaRes.ok ? await metaRes.json() : null;
     if (status) {
@@ -6146,12 +6221,10 @@ function openTopDetail(key, i) {
 function renderGlobalTop5() {
   if (!STATE.fixtures || !STATE.fixtures.length) return '';
 
-  // Respetar ambos filtros
+  // Respetar los filtros de liga, fecha y hora
   const filterDate   = STATE.fixtureFilterDate   || '';
   const filterLeague = STATE.fixtureFilterLeague  || '';
-  let fixtures = STATE.fixtures;
-  if (filterLeague) fixtures = fixtures.filter(f => (f.league||'') === filterLeague);
-  if (filterDate)   fixtures = fixtures.filter(f => (f.date||'')   === filterDate);
+  const fixtures = filtrarPartidos();
   if (!fixtures.length) return '';
 
   const allPicks = [];
@@ -6239,7 +6312,7 @@ function renderGlobalTop5() {
     </div>`;
   }).join('');
 
-  const activeFilters = [filterLeague, filterDate].filter(Boolean).join(' · ');
+  const activeFilters = [filterLeague, filterDate, textoFiltroHora()].filter(Boolean).join(' · ');
 
   // Inyectar escudos en el top5 de forma diferida
   setTimeout(() => {
@@ -7017,9 +7090,7 @@ async function exportTopStatsExcel() {
   const filterLeague = STATE.fixtureFilterLeague || '';
   const filterDate   = STATE.fixtureFilterDate   || '';
 
-  let fixtures = STATE.fixtures || [];
-  if (filterLeague) fixtures = fixtures.filter(f => (f.league||'') === filterLeague);
-  if (filterDate)   fixtures = fixtures.filter(f => (f.date||'')   === filterDate);
+  const fixtures = filtrarPartidos();
 
   if (!fixtures.length) { showToast('⚠️ Sin partidos para exportar'); return; }
 
