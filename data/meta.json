@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-04T06:31:45.395Z",
+  "generatedAt": "2026-12-05T18:42:57.801Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 8615,
+  "totalMatches": 8616,
   "leagues": [
     {
       "code": "E0",
       "name": "Premier League",
-      "matches": 509,
+      "matches": 510,
       "seasonsFound": 2,
       "error": null
     },
