@@ -2,7 +2,7 @@
 // Lee data/fixtures.json. Sin la variable NTFY_TOPIC solo imprime el mensaje.
 const fixtures = require('../data/fixtures.json');
 
-const MIN_CUOTA = 1.40; // mismo mínimo que usan las combinadas de la app
+const MIN_CUOTA = 1.45; // mismo mínimo que usan las combinadas de la app
 const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
 function mejorPick(f) {
