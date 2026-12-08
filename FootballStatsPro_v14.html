@@ -6283,7 +6283,7 @@ function renderBestCombos(fixtures) {
     const comboOdds = legsRaw.reduce((a, l) => a * cuotaLeg(l), 1);
     const sig = comboSig(legs);
     const idx = COMBO_CARD_DATA.length;
-    COMBO_CARD_DATA.push({ n, legs, comboOdds, comboProb, sig, hasRealOdds, tipo });
+    COMBO_CARD_DATA.push({ n, legs, comboOdds, comboProb, sig, hasRealOdds, tipo, detalle: legsRaw });
     const saved = (STATE.trackedCombos || []).some(c => c.sig === sig && c.status === 'pending');
     return `<div class="td-card combo-note-card" style="margin-top:10px;cursor:pointer" onclick="openComboDetail(${idx})">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -6383,14 +6383,19 @@ function openComboDetail(idx) {
     <button class="modal-close" onclick="closeModal()">✕</button>
     <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🎯 Combinada de ${c.n} picks</div>
     <div style="font-family:var(--font-mono);font-weight:900;font-size:28px;color:var(--accent);margin-bottom:4px">${c.hasRealOdds ? '@' : '≈'}${c.comboOdds.toFixed(2)}</div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Probabilidad combinada${c.tipo === 'referencia' ? ' implícita' : ' estimada'}: ${(c.comboProb*100).toFixed(1)}%${c.hasRealOdds ? '' : ' — sin cuota real, la cifra de arriba es solo 1/probabilidad'}</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Probabilidad combinada estimada: ${(c.comboProb*100).toFixed(1)}%${c.hasRealOdds ? '' : ' — sin cuota real, la cifra de arriba es solo 1/probabilidad'}</div>
     <div style="padding-bottom:8px">
     ${c.legs.map((l, li) => `<div style="font-size:12.5px;color:var(--text);padding:8px 0;border-top:1px solid var(--border);cursor:pointer" onclick="showComboLegH2H(${idx},${li})">
       <b>🔍 ${l.home} vs ${l.away}</b><br>
       <span style="color:var(--muted);font-size:11px">${l.league} · ${l.date}</span><br>
       <span style="color:var(--accent2)">${l.pick}</span>${l.odds ? ` <span style="font-family:var(--font-mono);color:var(--accent)">@${(+l.odds).toFixed(2)}</span>` : ''}
+      <div style="font-size:11px;color:var(--muted2);margin-top:4px;line-height:1.5">${c.detalle ? porQue(c.detalle[li]) : ''}</div>
       <div style="font-size:9px;color:var(--muted);margin-top:3px">Toca para ver los últimos enfrentamientos entre estos dos</div>
     </div>`).join('')}
+    <div style="border-top:1px solid var(--border2);padding:10px 0">
+      <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px">🤖 ¿Por qué esta combinada?</div>
+      <div id="comboModalIA" style="font-size:12px;line-height:1.55;color:var(--text)"></div>
+    </div>
     </div>
     <div style="position:sticky;bottom:-22px;margin:8px -22px -22px;padding:12px 22px 22px;background:var(--surface);border-top:1px solid var(--border2);display:flex;flex-direction:column;gap:8px">
       ${saved ? `
@@ -6403,6 +6408,45 @@ function openComboDetail(idx) {
       `}
     </div>`;
   document.getElementById('matchModal').style.display = 'flex';
+  explicarComboIA(idx);
+}
+
+// La IA explica la combinada abierta; la misma combinada responde de memoria.
+async function explicarComboIA(idx) {
+  const c = COMBO_CARD_DATA[idx];
+  const caja = document.getElementById('comboModalIA');
+  if (!c || !c.detalle || !caja) return;
+  caja.dataset.sig = c.sig;
+  // Si mientras responde abren otra combinada, esta respuesta ya no se pinta.
+  const pintar = html => {
+    const el = document.getElementById('comboModalIA');
+    if (el && el.dataset.sig === c.sig) el.innerHTML = html;
+  };
+  const apiKey = getAIKey();
+  if (!apiKey) {
+    pintar(`<span style="color:var(--muted)">Para ver el análisis, guarda tu clave de Gemini en este equipo.</span>
+      <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="closeModal();openApiKeyModal(()=>openComboDetail(${idx}))">🔑 Poner clave de IA</button>`);
+    return;
+  }
+  pintar('⏳ Analizando la combinada…');
+  const prompt = `Eres analista de apuestas de fútbol. Explica en español sencillo, máximo 250 palabras, esta combinada de ${c.n} selecciones a alguien que no es experto.
+Usa SOLO los datos de abajo; no inventes lesiones, alineaciones ni noticias. No prometas resultados ni sugieras cuánto dinero apostar.
+
+Cuota total ${c.hasRealOdds ? (c.tipo === 'casa' ? 'en ' + MI_CASA : 'de referencia (no es la de ' + MI_CASA + ')') : 'mínima justa (no hay cuota real)'}: ${c.comboOdds.toFixed(2)}. Probabilidad estimada de que salga completa: ${Math.round(c.comboProb * 100)}%.
+
+${c.detalle.map(datosParaIA).join('\n\n')}
+
+Estructura:
+**Por qué se escogió**: una o dos frases por partido, con sus datos.
+**¿Vale la pena?**: responde claro. Si falta la cuota real de ${MI_CASA}, di desde qué cuota valdría.
+**Riesgos**: cuál es la selección más débil y por qué.`;
+  try {
+    const texto = await callGemini(prompt, apiKey, t => pintar(formatAI(t)));
+    pintar(formatAI(texto));
+  } catch (e) {
+    pintar(`✗ La IA no respondió: ${formatAI(e.message || '')}
+      <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="explicarComboIA(${idx})">Reintentar</button>`);
+  }
 }
 
 // Al tocar un partido dentro de una combinada abierta: últimos
