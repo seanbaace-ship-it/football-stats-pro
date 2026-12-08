@@ -972,6 +972,10 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
 <div class="layout">
   <!-- SIDEBAR -->
   <nav class="sidebar">
+    <div class="sb-item" id="itemActualizar" onclick="closeSidebar();revisarActualizacion(true)" style="border:1px solid var(--border2);margin-bottom:8px">
+      <span class="icon">🔄</span>
+      <span>Actualizar versión<span id="versionApp" style="display:block;font-size:10px;color:var(--muted)">Versión web</span></span>
+    </div>
     <div class="sb-section">Vistas</div>
     <div class="sb-item" data-page="fixtures" onclick="setPage('fixtures',this)">
       <span class="icon">&#128197;</span> Proximos Partidos
@@ -7739,21 +7743,48 @@ async function exportTopStatsExcel() {
 // ── Aviso de versión nueva (solo en la app instalada) ────────
 const URL_PUBLICA = 'https://seanbaace-ship-it.github.io/football-stats-pro/';
 
-async function revisarActualizacion() {
-  const app = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App;
-  if (!app) return; // la versión web siempre está al día
+const appNativa = () => window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App;
+let versionAvisada = 0; // la ventana sale una vez por versión; la barra se queda
+
+// manual = el usuario tocó el botón: ahí siempre se le responde algo.
+async function revisarActualizacion(manual = false) {
+  const app = appNativa();
+  if (!app) {
+    // La web trae lo último con solo recargar.
+    if (manual) location.replace(location.pathname + '?v=' + Date.now());
+    return;
+  }
   try {
     const info = await app.getInfo();
-    const estado = document.getElementById('dataStatusText');
-    if (estado && !document.getElementById('versionApp')) {
-      estado.insertAdjacentHTML('afterend', `<div id="versionApp" style="font-size:10px;color:var(--muted)">Versión ${info.version}</div>`);
-    }
+    document.getElementById('versionApp').textContent = 'Tienes la ' + info.version;
     const res = await fetch(URL_PUBLICA + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-    if (!res.ok) return;
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const nueva = await res.json();
-    if (Number(nueva.version) > Number(info.build)) avisarActualizacion(info.version, nueva);
-  } catch (e) { console.warn('No se pudo revisar la versión:', e.message); }
+    const numero = Number(nueva.version);
+    if (numero > Number(info.build)) {
+      barraActualizacion(numero);
+      if (manual || versionAvisada !== numero) avisarActualizacion(info.version, nueva);
+      versionAvisada = numero;
+    } else if (manual) {
+      showToast(`✅ Ya tienes la última versión (${info.version})`);
+    }
+  } catch (e) {
+    console.warn('No se pudo revisar la versión:', e.message);
+    if (manual) showToast('❌ No pude revisar. Mira que tengas internet e intenta otra vez.');
+  }
 }
+
+function descargarActualizacion(numero) {
+  location.href = URL_PUBLICA + 'app-debug.apk?v=' + numero;
+}
+
+function barraActualizacion(numero) {
+  document.getElementById('barraVersion')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<button id="barraVersion" onclick="descargarActualizacion(${numero})" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:var(--accent);color:#06210a;border:none;border-radius:10px;padding:13px;font-family:var(--font-body);font-size:13px;font-weight:800;cursor:pointer">🔄 Hay una versión nueva (1.${numero}) · Actualizar</button>`);
+}
+
+// Android deja la app abierta en segundo plano: también se revisa al volver.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && appNativa()) revisarActualizacion(); });
 
 function avisarActualizacion(actual, nueva) {
   if (document.getElementById('avisoVersion')) return;
@@ -7762,7 +7793,7 @@ function avisarActualizacion(actual, nueva) {
       <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px">🔄 Hay una actualización</div>
       <div style="font-size:13px;color:var(--muted2);line-height:1.5">Tienes la versión ${Number.parseFloat(actual) ? actual : '1.0'} y ya está la <b>1.${Number(nueva.version)}</b>. ¿Quieres actualizar?<br><br>
         Se abrirá el navegador: descarga el archivo, ábrelo y toca <b>Actualizar</b>. No desinstales la app: así conservas tus datos.</div>
-      <button class="combo-btn-primary" style="width:100%;margin-top:14px;justify-content:center" onclick="location.href=URL_PUBLICA+'app-debug.apk?v=${Number(nueva.version)}';document.getElementById('avisoVersion').remove()">Sí, actualizar</button>
+      <button class="combo-btn-primary" style="width:100%;margin-top:14px;justify-content:center" onclick="descargarActualizacion(${Number(nueva.version)});document.getElementById('avisoVersion').remove()">Sí, actualizar</button>
       <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="document.getElementById('avisoVersion').remove()">Ahora no</button>
     </div>
   </div>`);
