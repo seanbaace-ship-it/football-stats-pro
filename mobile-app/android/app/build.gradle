@@ -7,8 +7,9 @@ android {
         applicationId "com.seanbaace.footballstats"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Cada construcción sube el número para que la app sepa que hay una nueva.
+        versionCode((System.getenv("VERSION_CODE") ?: "1") as Integer)
+        versionName "1.${System.getenv("VERSION_CODE") ?: "0"}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

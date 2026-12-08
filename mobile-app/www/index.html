@@ -7692,7 +7692,40 @@ async function exportTopStatsExcel() {
 // Al abrir la app se traen solos los datos publicados: próximos partidos
 // siempre, histórico una vez al día. Si el usuario cargó su propio Excel
 // histórico, ese no se pisa.
+// ── Aviso de versión nueva (solo en la app instalada) ────────
+const URL_PUBLICA = 'https://seanbaace-ship-it.github.io/football-stats-pro/';
+
+async function revisarActualizacion() {
+  const app = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App;
+  if (!app) return; // la versión web siempre está al día
+  try {
+    const info = await app.getInfo();
+    const estado = document.getElementById('dataStatusText');
+    if (estado && !document.getElementById('versionApp')) {
+      estado.insertAdjacentHTML('afterend', `<div id="versionApp" style="font-size:10px;color:var(--muted)">Versión ${info.version}</div>`);
+    }
+    const res = await fetch(URL_PUBLICA + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return;
+    const nueva = await res.json();
+    if (Number(nueva.version) > Number(info.build)) avisarActualizacion(info.version, nueva);
+  } catch (e) { console.warn('No se pudo revisar la versión:', e.message); }
+}
+
+function avisarActualizacion(actual, nueva) {
+  if (document.getElementById('avisoVersion')) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="avisoVersion" style="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px">
+    <div style="background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:20px;max-width:340px;width:100%">
+      <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px">🔄 Hay una actualización</div>
+      <div style="font-size:13px;color:var(--muted2);line-height:1.5">Tienes la versión ${Number.parseFloat(actual) ? actual : '1.0'} y ya está la <b>1.${Number(nueva.version)}</b>. ¿Quieres actualizar?<br><br>
+        Se abrirá el navegador: descarga el archivo, ábrelo y toca <b>Actualizar</b>. No desinstales la app: así conservas tus datos.</div>
+      <button class="combo-btn-primary" style="width:100%;margin-top:14px;justify-content:center" onclick="location.href=URL_PUBLICA+'app-debug.apk?v=${Number(nueva.version)}';document.getElementById('avisoVersion').remove()">Sí, actualizar</button>
+      <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="document.getElementById('avisoVersion').remove()">Ahora no</button>
+    </div>
+  </div>`);
+}
+
 async function autoActualizar() {
+  revisarActualizacion();
   await loadFixturesFromMirror();
   const previas = AUTO_CUOTAS[MI_CASA];
   if (!previas || previas.v !== 2 || new Date(previas.ts).toDateString() !== new Date().toDateString()) actualizarCuotasAuto();
