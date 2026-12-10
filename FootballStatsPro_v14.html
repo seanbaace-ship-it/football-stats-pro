@@ -7774,13 +7774,44 @@ async function revisarActualizacion(manual = false) {
   }
 }
 
-function descargarActualizacion(numero) {
-  location.href = URL_PUBLICA + 'app-debug.apk?v=' + numero;
+let actualizando = false;
+
+// La app descarga el archivo (una sola vez) y abre el instalador de Android.
+async function descargarActualizacion(numero) {
+  const nativo = window.Capacitor?.Plugins?.Actualizador;
+  if (!nativo) { location.href = URL_PUBLICA + 'app-debug.apk?v=' + numero; return; }
+  if (actualizando) return;
+  actualizando = true;
+  barraActualizacion(numero, '⏳ Descargando la versión nueva…');
+  let oyente;
+  try {
+    oyente = await nativo.addListener('progreso', p => {
+      if (actualizando && p.porcentaje >= 0) barraActualizacion(numero, `⏳ Descargando… ${p.porcentaje}%`);
+    });
+    const r = await nativo.instalar({ version: numero });
+    barraActualizacion(numero, r.estado === 'permiso'
+      ? 'Activa «Permitir de esta fuente», vuelve y toca aquí'
+      : '✅ Ya está descargada · Toca para instalar');
+  } catch (e) {
+    console.warn(e.message);
+    barraActualizacion(numero, '❌ No se pudo descargar · Toca para reintentar');
+  } finally {
+    actualizando = false;
+    oyente?.remove();
+  }
 }
 
-function barraActualizacion(numero) {
-  document.getElementById('barraVersion')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<button id="barraVersion" onclick="descargarActualizacion(${numero})" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:var(--accent);color:#06210a;border:none;border-radius:10px;padding:13px;font-family:var(--font-body);font-size:13px;font-weight:800;cursor:pointer">🔄 Hay una versión nueva (1.${numero}) · Actualizar</button>`);
+function barraActualizacion(numero, texto) {
+  let barra = document.getElementById('barraVersion');
+  if (!barra) {
+    document.body.insertAdjacentHTML('beforeend', `<button id="barraVersion" style="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:var(--accent);color:#06210a;border:none;border-radius:10px;padding:13px;font-family:var(--font-body);font-size:13px;font-weight:800;cursor:pointer"></button>`);
+    barra = document.getElementById('barraVersion');
+  } else if (!texto && barra.dataset.numero === String(numero)) {
+    return; // no borrar el avance ni las instrucciones al volver a la app
+  }
+  barra.dataset.numero = numero;
+  barra.textContent = texto || `🔄 Hay una versión nueva (1.${numero}) · Actualizar`;
+  barra.onclick = () => descargarActualizacion(numero);
 }
 
 // Android deja la app abierta en segundo plano: también se revisa al volver.
@@ -7792,7 +7823,7 @@ function avisarActualizacion(actual, nueva) {
     <div style="background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:20px;max-width:340px;width:100%">
       <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:8px">🔄 Hay una actualización</div>
       <div style="font-size:13px;color:var(--muted2);line-height:1.5">Tienes la versión ${Number.parseFloat(actual) ? actual : '1.0'} y ya está la <b>1.${Number(nueva.version)}</b>. ¿Quieres actualizar?<br><br>
-        Se abrirá el navegador: descarga el archivo, ábrelo y toca <b>Actualizar</b>. No desinstales la app: así conservas tus datos.</div>
+        La app la descarga y te abre el instalador: toca <b>Actualizar</b>. La primera vez el celular pide permiso: activa <b>Permitir de esta fuente</b> y vuelve atrás.</div>
       <button class="combo-btn-primary" style="width:100%;margin-top:14px;justify-content:center" onclick="descargarActualizacion(${Number(nueva.version)});document.getElementById('avisoVersion').remove()">Sí, actualizar</button>
       <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="document.getElementById('avisoVersion').remove()">Ahora no</button>
     </div>
