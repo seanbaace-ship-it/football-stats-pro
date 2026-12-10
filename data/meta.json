@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-08T21:50:20.690Z",
+  "generatedAt": "2026-12-10T00:43:22.644Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 8743,
+  "totalMatches": 8768,
   "leagues": [
     {
       "code": "E0",
@@ -16,7 +16,7 @@
     {
       "code": "E1",
       "name": "Championship",
-      "matches": 780,
+      "matches": 792,
       "seasonsFound": 2,
       "error": null
     },
@@ -37,7 +37,7 @@
     {
       "code": "SP1",
       "name": "La Liga",
-      "matches": 531,
+      "matches": 532,
       "seasonsFound": 2,
       "error": null
     },
@@ -121,7 +121,7 @@
     {
       "code": "EC",
       "name": "National League",
-      "matches": 795,
+      "matches": 807,
       "seasonsFound": 2,
       "error": null
     }
