@@ -6216,96 +6216,81 @@ function comboSig(legs) {
 const yaEmpezo = f => /^\d{4}-\d\d-\d\d$/.test(f.date || '') &&
   new Date(f.date + 'T' + (/^\d\d:\d\d/.test(f.time || '') ? f.time.slice(0, 5) : '23:59')) < new Date();
 
-// ── Combinadas por rango de cuota total ──────────────────────
-// Se piden COMBOS_POR_RANGO combinadas en cada rango. Se prueban todas las
-// de 2 y 3 selecciones (una por partido) y se reparten para que ninguna use
-// los mismos partidos que otra; solo si no alcanzan los partidos se repiten
-// entre rangos distintos, nunca dentro del mismo.
+// ── Combinadas por rango de cuota ────────────────────────────
+// El rango es el de CADA partido (selección), no el del total: la cuota de la
+// combinada es el producto de todas y puede ser mucho mayor. Se arman
+// COMBOS_POR_RANGO combinadas por rango, de PATAS_COMBO partidos cada una, sin
+// repetir partido entre ellas. Si no alcanzan los partidos, se repiten entre
+// rangos distintos (nunca dentro de una misma combinada).
 const COMBOS_POR_RANGO = 2;
+const PATAS_COMBO = 3;
 const RANGOS_COMBO = [{ min: 1.45, max: 1.60 }, { min: 1.60, max: 1.70 }, { min: 1.70, max: 1.80 }, { min: 1.80, max: 2.00 }];
-const CUOTA_MIN_PIERNA = 1.08; // por debajo de esto una selección no aporta nada
 
 const idPartido = f => [f.date, f.home, f.away].join('|');
 
 function armarCombinadas(fixtures, mercado) {
-  const topeTotal = RANGOS_COMBO[RANGOS_COMBO.length - 1].max;
-  const piernas = [];
+  const ultimo = RANGOS_COMBO.length - 1;
+  const rangoDe = cuota => {
+    const c = Math.round(cuota * 100) / 100;
+    return RANGOS_COMBO.findIndex((r, i) => c >= r.min && (c < r.max || (i === ultimo && c <= r.max)));
+  };
+  // Cuota real primero (la de tu casa, luego la de referencia), después la más probable.
+  const calidad = (a, b) => (b.origen - a.origen) || (b.valor - a.valor) || (b.prob - a.prob);
+
+  // Para cada rango: la mejor selección de cada partido cuya cuota cae en ese rango.
+  const mejores = RANGOS_COMBO.map(() => []);
   for (const f of fixtures) {
+    const id = idPartido(f);
+    const delPartido = RANGOS_COMBO.map(() => null);
     candidatos(f)
       .filter(p => (mercado === 'all' || (mercado === 'stats' ? p.market !== '1x2' : p.market === mercado)) && !p.raro && p.prob >= 0.5
         && !(CASAS_API[MI_CASA] && (mercado === 'all' || mercado === 'stats') && ['shots', 'shotsOn', 'fouls'].includes(p.market)))
-      .map(p => ({ f, pick: p, id: idPartido(f), cuota: p.casa || p.ref || p.justa, origen: p.casa ? 3 : p.ref ? 2 : 1, prob: p.prob }))
-      .filter(l => l.cuota >= CUOTA_MIN_PIERNA && l.cuota <= topeTotal / CUOTA_MIN_PIERNA)
-      .sort((a, b) => b.prob - a.prob)
-      .slice(0, 3)
-      .forEach(l => piernas.push(l));
+      .forEach(p => {
+        const cuota = p.casa || p.ref || p.justa;
+        const r = rangoDe(cuota);
+        if (r < 0) return;
+        const l = { f, pick: p, id, cuota, origen: p.casa ? 3 : p.ref ? 2 : 1, prob: p.prob, valor: p.casa ? (p.casa * p.prob > 1 ? 1 : 0) : 1 };
+        if (!delPartido[r] || calidad(l, delPartido[r]) < 0) delPartido[r] = l;
+      });
+    delPartido.forEach((l, r) => l && mejores[r].push(l));
   }
-  // Con muchos partidos las combinaciones se disparan: se prueban solo las más
-  // probables de cada franja de cuota (así ningún rango se queda sin opciones).
-  const franjas = new Map();
-  for (const l of piernas.sort((a, b) => b.prob - a.prob)) {
-    const clave = Math.floor(l.cuota * 20);
-    const lista = franjas.get(clave) || franjas.set(clave, []).get(clave);
-    if (lista.length < 10) lista.push(l);
-  }
-  piernas.length = 0;
-  franjas.forEach(lista => piernas.push(...lista));
-  piernas.sort((a, b) => a.cuota - b.cuota);
+  mejores.forEach(lista => lista.sort(calidad));
 
-  const rangoDe = cuota => {
-    const c = Math.round(cuota * 100) / 100;
-    return RANGOS_COMBO.findIndex((r, i) => c >= r.min && (c < r.max || (i === RANGOS_COMBO.length - 1 && c <= r.max)));
-  };
-  const porRango = RANGOS_COMBO.map(() => []);
-  const agregar = legs => {
-    const odds = legs.reduce((a, l) => a * l.cuota, 1);
-    const r = rangoDe(odds);
-    if (r < 0) return;
-    const prob = legs.reduce((a, l) => a * l.prob, 1);
-    const tier = Math.min(...legs.map(l => l.origen));
-    porRango[r].push({ legs: legs.slice().sort((a, b) => a.id.localeCompare(b.id)), odds, prob, tier, valor: tier === 3 ? (odds * prob > 1 ? 1 : 0) : 1 });
-  };
-  const n = piernas.length;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 1; j < n; j++) {
-      const c2 = piernas[i].cuota * piernas[j].cuota;
-      if (c2 > topeTotal) break; // ordenadas de menor a mayor: el resto ya se pasa
-      if (piernas[j].id === piernas[i].id) continue;
-      agregar([piernas[i], piernas[j]]);
-      for (let k = j + 1; k < n; k++) {
-        if (c2 * piernas[k].cuota > topeTotal) break;
-        if (piernas[k].id === piernas[i].id || piernas[k].id === piernas[j].id) continue;
-        agregar([piernas[i], piernas[j], piernas[k]]);
-      }
+  const huecos = [];
+  RANGOS_COMBO.forEach((_, r) => { for (let k = 0; k < COMBOS_POR_RANGO; k++) huecos.push({ r, legs: [], repite: false }); });
+  // Pasada 1: se reparte de a un partido por turno, y ninguno se usa dos veces.
+  const usados = new Set();
+  for (let turno = 0; turno < PATAS_COMBO; turno++) {
+    for (const h of huecos) {
+      const l = mejores[h.r].find(x => !usados.has(x.id));
+      if (l) { h.legs.push(l); usados.add(l.id); }
+    }
+  }
+  // Pasada 2: a las que quedaron con menos de 2, se les completa repitiendo partidos de otras.
+  for (const h of huecos) {
+    while (h.legs.length < 2) {
+      const l = mejores[h.r].find(x => !h.legs.some(y => y.id === x.id));
+      if (!l) break;
+      h.legs.push(l);
+      h.repite = true;
     }
   }
 
-  // Primero las que tienen cuota real y convienen, y entre ellas la más probable.
-  const orden = (a, b) => (b.tier - a.tier) || (b.valor - a.valor) || (b.prob - a.prob);
-  porRango.forEach(lista => lista.sort(orden));
-
-  const elegidos = RANGOS_COMBO.map(() => []);
-  const globales = new Set();
-  const sinUsar = (c, usados) => c.legs.every(l => !usados.has(l.id));
-  // Pasada 1: ningún partido se repite en ninguna combinada. Se reparte de a una por rango.
-  for (let vuelta = 0; vuelta < COMBOS_POR_RANGO; vuelta++) {
-    porRango.forEach((lista, r) => {
-      const c = lista.find(x => sinUsar(x, globales));
-      if (c) { elegidos[r].push(c); c.legs.forEach(l => globales.add(l.id)); }
+  const armar = h => {
+    const odds = h.legs.reduce((a, l) => a * l.cuota, 1);
+    const prob = h.legs.reduce((a, l) => a * l.prob, 1);
+    const tier = Math.min(...h.legs.map(l => l.origen));
+    return { legs: h.legs.slice().sort((a, b) => a.id.localeCompare(b.id)), odds, prob, tier, valor: tier === 3 ? (odds * prob > 1 ? 1 : 0) : 1 };
+  };
+  return RANGOS_COMBO.map((rango, i) => {
+    const vistas = new Set();
+    const propios = huecos.filter(h => {
+      if (h.r !== i || h.legs.length < 2) return false;
+      const firma = h.legs.map(l => l.id + l.pick.label).sort().join('~');
+      return !vistas.has(firma) && vistas.add(firma); // dos iguales en el mismo rango no sirven
     });
-  }
-  // Pasada 2: lo que falte, sin repetir partido solo dentro del mismo rango.
-  const repiten = RANGOS_COMBO.map(() => false);
-  porRango.forEach((lista, r) => {
-    while (elegidos[r].length < COMBOS_POR_RANGO) {
-      const propios = new Set(elegidos[r].flatMap(c => c.legs.map(l => l.id)));
-      const c = lista.find(x => sinUsar(x, propios));
-      if (!c) break;
-      elegidos[r].push(c);
-      repiten[r] = true;
-    }
+    return { ...rango, combos: propios.map(armar), repiten: propios.some(h => h.repite) };
   });
-  return RANGOS_COMBO.map((r, i) => ({ ...r, combos: elegidos[i].sort(orden), repiten: repiten[i] }));
 }
 
 function renderBestCombos(fixtures) {
@@ -6387,11 +6372,11 @@ function renderBestCombos(fixtures) {
   const total = rangos.reduce((a, r) => a + r.combos.length, 0);
   const hayJustas = rangos.some(r => r.combos.some(c => c.tier === 1));
   const cards = rangos.map(r => `<div style="margin-top:16px">
-      <div style="font-size:13px;font-weight:800;color:var(--text)">Cuota total de ${r.min.toFixed(2)} a ${r.max.toFixed(2)}</div>
-      ${r.combos.length ? r.combos.map(tarjeta).join('') : '<div class="no-data-msg" style="padding:10px;margin-top:8px">No hay una combinada distinta para este rango con los partidos de ahora.</div>'}
+      <div style="font-size:13px;font-weight:800;color:var(--text)">Cada partido con cuota de ${r.min.toFixed(2)} a ${r.max.toFixed(2)}</div>
+      ${r.combos.length ? r.combos.map(tarjeta).join('') : '<div class="no-data-msg" style="padding:10px;margin-top:8px">No hay suficientes partidos con cuota en este rango para armar una combinada.</div>'}
     </div>`).join('');
   const notaCombos = total
-    ? `Combinadas por rango de cuota total: ${COMBOS_POR_RANGO} en cada uno, con partidos distintos entre sí. Se arman con las opciones más probables de cada partido.`
+    ? `Combinadas por rango: cada partido paga dentro del rango y la cuota de arriba es la de toda la combinada (se multiplican). ${COMBOS_POR_RANGO} por rango, de ${PATAS_COMBO} partidos, sin repetir partidos.`
       + (CASAS_API[MI_CASA] && ['all', 'stats'].includes(marketFilter) ? ` No incluyen tiros ni faltas porque ${MI_CASA} no los ofrece (elige ese mercado arriba para verlos).` : '')
       + (rangos.some(r => r.repiten) ?' Algunos partidos se repiten entre rangos porque no alcanzan para que todas sean diferentes.' : '')
       + (hayJustas ? ` Las marcadas con ≈ usan la cuota justa (lo mínimo que debería pagar ${MI_CASA}): conecta o escribe las cuotas reales para que el rango sea el verdadero.` : '')
@@ -6406,7 +6391,7 @@ function renderBestCombos(fixtures) {
     ${picks.slice(0, marketFilter === 'all' ? 5 : 10).map(row).join('')}
     <div style="font-size:11px;color:var(--muted);margin:14px 0 0">${notaCombos}</div>
     ${cards}
-    ${total ? '' : '<div class="no-data-msg" style="padding:12px">No hay suficientes partidos con opciones probables para armar combinadas de 2 o 3 selecciones.</div>'}
+    ${total ? '' : '<div class="no-data-msg" style="padding:12px">No hay suficientes partidos con opciones probables para armar combinadas.</div>'}
     <details style="margin-top:12px" ontoggle="mostrarAcierto(this)">
       <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--text)">✅ Acierto comprobado con el historial</summary>
       <div><div style="font-size:11px;color:var(--muted);margin-top:8px">Calculando…</div></div>
