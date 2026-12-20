@@ -1342,7 +1342,7 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
       <div class="section-header">
         <div>
           <div class="section-title">Historial de <span>combinadas</span></div>
-          <div class="section-sub">Anota casa, monto y resultado para ver cuánto ganas y cuánto pierdes</div>
+          <div class="section-sub">Anota tu base, cada apuesta y su resultado para controlar tu plata</div>
         </div>
       </div>
       <div id="comboHistoryPage"></div>
@@ -7162,6 +7162,9 @@ const campoDe = id => document.getElementById(id);
 function vistaPrevia() {
   const monto = montoDe(campoDe('apMonto')?.value), cuota = numeroDe(campoDe('apCuota')?.value);
   const el = campoDe('apVista');
+  const saldo = campoDe('apSaldo'), x = campoDe('apCasa') && cuentaDe(campoDe('apCasa').value, BORRADOR?.id);
+  if (saldo) saldo.innerHTML = !x ? '' : `Disponible en ${escaparHtml(x.casa)}: <b>${pesos(x.disponible)}</b>`
+    + (!monto ? '' : monto > x.disponible ? ' · <b style="color:var(--red)">apuestas más de lo que tienes anotado</b>' : ` · esta apuesta es el ${Math.round(100 * monto / x.disponible)}%`);
   if (el) el.innerHTML = monto && cuota > 1 ? `Si gana recibes <b style="color:var(--accent)">${pesos(monto * cuota)}</b> (ganancia ${pesos(monto * (cuota - 1))}). Si pierde, −${pesos(monto)}.` : '';
 }
 
@@ -7249,7 +7252,8 @@ function formularioApuesta(r) {
       + etiqueta('Cuota de esta selección', `<input id="apCuotaSel" inputmode="decimal" style="${campo}" oninput="recalcularTotal()">`) : ''}
     ${editando ? '' : `<button class="combo-btn-secondary" style="width:100%;margin-top:10px" onclick="agregarOtro()">➕ Agregar otro partido</button>`}
     ${prob ? `<div style="font-size:11px;color:var(--muted2);margin-top:8px">Probabilidad estimada de acertar las ${n}: <b>${Math.round(prob * 100)}%</b>. Para que valga la pena, la cuota total debe ser ${(1 / prob).toFixed(2)} o más.</div>` : ''}
-    ${etiqueta('Casa de apuestas', `<select id="apCasa" style="${campo}" onchange="leerFormulario()">${MIS_CASAS.map(c => `<option ${c === casa ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
+    ${etiqueta('Casa de apuestas', `<select id="apCasa" style="${campo}" onchange="leerFormulario();vistaPrevia()">${MIS_CASAS.map(c => `<option ${c === casa ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
+    <div id="apSaldo" style="font-size:11px;color:var(--muted2);margin-top:3px"></div>
     ${etiqueta(n > 1 ? 'Cuota total que te dieron' : 'Cuota que te dieron', `<input id="apCuota" inputmode="decimal" style="${campo}" value="${textoCuota(r.comboOdds)}" oninput="cambioTotal(this.value)">`)}
     ${r.estimada ? '<div style="font-size:11px;color:var(--amber);margin-top:3px">Es una cuota estimada: pon la que te dé tu casa.</div>' : ''}
     ${etiqueta('Cuánto apostaste (déjalo vacío si solo la vas a seguir)', `<input id="apMonto" inputmode="numeric" style="${campo}" value="${r.monto || ''}" placeholder="10000" oninput="leerFormulario();vistaPrevia()">`)}
@@ -7366,11 +7370,104 @@ function apostarOpcion(i, j) {
   formularioApuesta(EN_ARMADO);
 }
 
+// ── Mi base: lo consignado en cada casa ──────────────────────
+// Saldo = consignaciones − retiros + resultado de las apuestas de esa casa
+// anotadas desde la primera consignación (lo apostado y pendiente se descuenta).
+let MOVIMIENTOS = [];
+try { MOVIMIENTOS = JSON.parse(localStorage.getItem('fsp_movimientos') || '[]').filter(movimientoValido); } catch (e) {}
+function movimientoValido(m) {
+  return !!m && /^[\w-]+$/.test(m.id) && MIS_CASAS.includes(m.casa) && (m.tipo === 'consignacion' || m.tipo === 'retiro') && m.monto > 0 && /^\d{4}-\d{2}-\d{2}$/.test(m.fecha);
+}
+const guardarMovimientos = () => localStorage.setItem('fsp_movimientos', JSON.stringify(MOVIMIENTOS));
+const diaDe = fecha => new Date(fecha).toLocaleDateString('en-CA');
+const fechaCorta = f => f.split('-').reverse().join('/');
+
+// null si en esa casa no hay base anotada. "sinId" deja por fuera una apuesta (la que se está editando).
+function cuentaDe(casa, sinId) {
+  const movs = MOVIMIENTOS.filter(m => m.casa === casa);
+  if (!movs.length) return null;
+  const desde = movs.reduce((a, m) => (m.fecha < a ? m.fecha : a), movs[0].fecha);
+  const x = { casa, desde, consignado: 0, retirado: 0, enJuego: 0, resultado: 0 };
+  for (const m of movs) x[m.tipo === 'retiro' ? 'retirado' : 'consignado'] += m.monto;
+  for (const c of STATE.trackedCombos || []) {
+    if (c.casa !== casa || !c.monto || c.id === sinId || diaDe(c.createdAt) < desde) continue;
+    if (c.status === 'pending') x.enJuego += c.monto;
+    else x.resultado += resultadoDe(c);
+  }
+  x.disponible = x.consignado - x.retirado + x.resultado - x.enJuego;
+  return x;
+}
+
+function htmlBase(cifra) {
+  const cuentas = MIS_CASAS.map(c => cuentaDe(c)).filter(Boolean);
+  const t = k => cuentas.reduce((a, x) => a + x[k], 0);
+  const color = v => (v < 0 ? 'var(--red)' : 'var(--green)');
+  const sinBase = [...new Set((STATE.trackedCombos || []).filter(c => c.monto && c.casa && !cuentas.some(x => x.casa === c.casa)).map(c => c.casa))];
+  const movs = [...MOVIMIENTOS].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id.localeCompare(a.id));
+  return `<div class="chart-box" style="margin-bottom:16px">
+    <div class="chart-box-header"><div class="chart-box-title">💰 Mi base</div></div>
+    ${cuentas.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+      ${cifra('Disponible para apostar', pesos(t('disponible')), t('disponible') < 0 ? 'var(--red)' : 'var(--accent)')}
+      ${cifra('En juego', pesos(t('enJuego')), 'var(--amber)')}
+      ${cifra('Consignado', pesos(t('consignado')), 'var(--text)')}
+      ${cifra('Retirado', pesos(t('retirado')), 'var(--text)')}
+      ${cifra('Vas ganando o perdiendo', (t('resultado') > 0 ? '+' : '') + pesos(t('resultado')), color(t('resultado')))}
+    </div>
+    ${tituloSeccion('Cada casa')}
+    ${tablaStats(['Disponible', 'En juego', '+ / −'], cuentas.map(x => [escaparHtml(x.casa),
+      `<b style="color:${x.disponible < 0 ? 'var(--red)' : 'var(--text)'}">${pesos(x.disponible)}</b>`, pesos(x.enJuego),
+      `<b style="color:${color(x.resultado)}">${pesos(x.resultado)}</b>`]))}`
+    : '<div style="font-size:12px;color:var(--muted2)">Anota cuánto consignaste en tu casa de apuestas y la app te lleva la cuenta: lo que apuestas se descuenta y lo que ganas se suma.</div>'}
+    ${sinBase.length ? `<div style="font-size:11px;color:var(--amber);margin-top:8px">Tienes apuestas en ${escaparHtml(sinBase.join(', '))} sin consignación anotada.</div>` : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="combo-btn-primary" onclick="formularioMovimiento('consignacion')">➕ Consignar</button>
+      <button class="combo-btn-secondary" onclick="formularioMovimiento('retiro')">➖ Retirar</button>
+    </div>
+    ${movs.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted2)">Ver movimientos (${movs.length})</summary>
+      ${movs.map(m => `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:12px">
+        <div style="flex:1;min-width:0;color:var(--text)">${m.tipo === 'retiro' ? 'Retiro de' : 'Consignación a'} ${escaparHtml(m.casa)}<div style="font-size:10px;color:var(--muted)">${fechaCorta(m.fecha)}</div></div>
+        <b style="color:var(--text)">${m.tipo === 'retiro' ? '−' : '+'}${pesos(m.monto)}</b>
+        <button onclick="borrarMovimiento('${m.id}')" aria-label="Quitar movimiento" style="background:none;border:none;color:var(--muted);cursor:pointer">🗑️</button>
+      </div>`).join('')}
+      <div style="font-size:10px;color:var(--muted);margin-top:6px">En cada casa cuentan las apuestas anotadas desde su primera consignación.</div>
+    </details>` : ''}
+  </div>`;
+}
+
+function formularioMovimiento(tipo) {
+  const campo = 'width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px;font-size:13px;margin-top:3px;box-sizing:border-box';
+  const etiqueta = (t, html) => `<label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">${t}${html}</label>`;
+  campoDe('matchModalBox').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">${tipo === 'retiro' ? '➖ Anotar un retiro' : '➕ Anotar una consignación'}</div>
+    ${etiqueta('Casa de apuestas', `<select id="mvCasa" style="${campo}">${MIS_CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
+    ${etiqueta('Cuánta plata', `<input id="mvMonto" inputmode="numeric" style="${campo}" placeholder="100000">`)}
+    ${etiqueta('Fecha', `<input id="mvFecha" type="date" style="${campo}" value="${diaDe(Date.now())}">`)}
+    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarMovimiento('${tipo}')">💾 Guardar</button>`;
+  campoDe('matchModal').style.display = 'flex';
+}
+function guardarMovimiento(tipo) {
+  const m = { id: 'mov_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), tipo,
+    casa: campoDe('mvCasa').value, monto: montoDe(campoDe('mvMonto').value), fecha: campoDe('mvFecha').value || diaDe(Date.now()) };
+  if (!m.monto) { showToast('Escribe cuánta plata'); return; }
+  MOVIMIENTOS.push(m);
+  guardarMovimientos();
+  closeModal();
+  showToast(tipo === 'retiro' ? '✅ Retiro anotado' : '✅ Consignación anotada');
+  refreshComboViews();
+}
+function borrarMovimiento(id) {
+  if (!confirm('¿Quitar este movimiento?')) return;
+  MOVIMIENTOS = MOVIMIENTOS.filter(m => m.id !== id);
+  guardarMovimientos();
+  refreshComboViews();
+}
+
 // ── Copia de seguridad ───────────────────────────────────────
 // No incluye las claves de Gemini ni de OddsPapi.
 async function descargarDatos() {
   const nombre = `apuestas_${new Date().toISOString().slice(0, 10)}.json`;
-  const texto = JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO }, null, 1);
+  const texto = JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, movimientos: MOVIMIENTOS, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO }, null, 1);
   const cap = window.Capacitor;
   try {
     if (cap?.isNativePlatform?.()) {
@@ -7407,6 +7504,10 @@ async function cargarDatos(input) {
     Object.assign(CUOTAS_INFO, datos.cuotasInfo || {});
     localStorage.setItem('fsp_cuotas_info', JSON.stringify(CUOTAS_INFO));
     saveCombos_persist();
+    const movs = new Map(MOVIMIENTOS.map(m => [m.id, m]));
+    for (const m of (Array.isArray(datos.movimientos) ? datos.movimientos : [])) if (movimientoValido(m)) movs.set(m.id, m);
+    MOVIMIENTOS = [...movs.values()];
+    guardarMovimientos();
     localStorage.setItem('fsp_mis_cuotas', JSON.stringify(MIS_CUOTAS));
     showToast(`✅ Copia cargada: ${nuevas} apuestas nuevas`);
     refreshComboViews();
@@ -7467,7 +7568,7 @@ function renderComboHistory() {
   </div>`;
 
   const pendientes = all.filter(c => c.status === 'pending'), cerradas = all.filter(c => c.status !== 'pending');
-  return `<div class="chart-box" style="margin-bottom:16px">
+  return htmlBase(cifra) + `<div class="chart-box" style="margin-bottom:16px">
     <div class="chart-box-header">
       <div class="chart-box-title">📊 Mis apuestas</div>
       ${r.g + r.p ? `<span style="font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--accent)">${Math.round(100 * r.g / (r.g + r.p))}% acierto (${r.g}/${r.g + r.p})</span>` : ''}
@@ -7475,7 +7576,7 @@ function renderComboHistory() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
       ${cifra('Ganancias', pesos(r.ganado), 'var(--green)')}
       ${cifra('Pérdidas', pesos(r.perdido), 'var(--red)')}
-      ${cifra('Balance', pesos(r.neto), r.neto < 0 ? 'var(--red)' : 'var(--green)')}
+      ${cifra('Ganado menos perdido', pesos(r.neto), r.neto < 0 ? 'var(--red)' : 'var(--green)')}
       ${cifra('Apostado y cerrado', pesos(r.apostado), 'var(--text)')}
       ${cifra('En juego', pesos(r.pendiente), 'var(--amber)')}
     </div>
