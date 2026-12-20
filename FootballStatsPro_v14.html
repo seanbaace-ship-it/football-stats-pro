@@ -2557,7 +2557,10 @@ function renderFixtureCardV8(fixture, idx) {
         : renderDetailedStats(hs, as2, fixture.home, fixture.away)
       }
       <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
-        <button class="combo-btn-primary" style="width:100%;margin-bottom:8px" onclick="abrirAnalisis(refPartido(FIXTURE_CARD_DATA[${idx}]))">📊 Análisis completo del partido</button>
+        <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <button class="combo-btn-primary" style="flex:1;min-width:150px" onclick="abrirAnalisis(refPartido(FIXTURE_CARD_DATA[${idx}]))">📊 Análisis completo</button>
+          <button class="combo-btn-secondary" style="flex:1;min-width:150px;justify-content:center" onclick="abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))">💲 Ver y cambiar cuotas</button>
+        </div>
         <button class="btn-ai" id="${aiBtnId}" onclick="runFixtureAI('${aiBtnId}','${aiPanelId}',${idx})">
           🤖 Analizar con IA (Gemini) — picks detallados
         </button>
@@ -5165,6 +5168,7 @@ async function loadFixturesFromMirror() {
     }
 
     localStorage.setItem('fsp_fixtures', JSON.stringify(fixtures));
+    if (meta) localStorage.setItem('fsp_fixtures_meta', JSON.stringify(meta));
     STATE.fixtures = mergeManualFixtures(fixtures);
     showToast(`✅ ${fixtures.length} próximos partidos cargados`);
     updateFixtureBadge();
@@ -5495,7 +5499,7 @@ async function bajarCuotas(fixtures, casa, key, guardados) {
 
 // ── Cuotas de mi casa de apuestas ────────────────────────────
 const MIN_COMBO_ODDS = 1.45;
-const CASAS = ['Betplay', 'Rushbet', 'Betsson'];
+const CASAS = ['Betplay', 'Rushbet', 'Betsson', 'Betano', 'Stake'];
 let MIS_CUOTAS = JSON.parse(localStorage.getItem('fsp_mis_cuotas') || '{}');
 let MI_CASA = localStorage.getItem('fsp_mi_casa') || CASAS[0];
 let COMBO_FIXTURES = [], COMBO_KEYS = [];
@@ -5585,6 +5589,7 @@ function candidatos(f) {
   });
   const casaDe = label => {
     const clave = claveCuota(f, { label });
+    if (infoCuota(clave)?.no) return null;
     return (MIS_CUOTAS[clave] || {})[MI_CASA] || cuotaAuto(clave);
   };
   const o = f.odds || {};
@@ -5593,11 +5598,13 @@ function candidatos(f) {
     const op = opuestoDe(p.label);
     let mercado = null;
     if (p.market === '1x2') {
-      if (refCuota) mercado = o.h && o.d && o.a ? (1 / refCuota) / (1 / o.h + 1 / o.d + 1 / o.a) : 1 / refCuota;
-    } else if (refCuota && op && ref[op]) {
-      mercado = (1 / refCuota) / (1 / refCuota + 1 / ref[op]);
+      const tres = [f.home, null, f.away].map(e => casaDe(e ? '1X2 — Gana ' + e : '1X2 — Empate'));
+      if (casa && tres.every(Boolean)) mercado = (1 / casa) / tres.reduce((a, c) => a + 1 / c, 0);
+      else if (refCuota) mercado = o.h && o.d && o.a ? (1 / refCuota) / (1 / o.h + 1 / o.d + 1 / o.a) : 1 / refCuota;
     } else if (casa && op && casaDe(op)) {
       mercado = (1 / casa) / (1 / casa + 1 / casaDe(op));
+    } else if (refCuota && op && ref[op]) {
+      mercado = (1 / refCuota) / (1 / refCuota + 1 / ref[op]);
     } else if (refCuota) {
       mercado = 1 / refCuota;
     }
@@ -5607,9 +5614,10 @@ function candidatos(f) {
     if (!prob) return null;
     const raro = !!casa && modelo != null && modelo - 1 / casa > 0.15;
     const flojo = equipoFlojo(f, p);
-    return { ...p, flojo, modelo, mercado, prob, casa: casa || null, ref: refCuota, cuota: casa || refCuota,
+    const quitada = !!infoCuota(claveCuota(f, p))?.no;
+    return { ...p, flojo, quitada, modelo, mercado, prob, casa: casa || null, ref: refCuota, cuota: casa || refCuota,
       hasRealOdds: !!(casa || refCuota), justa: 1 / prob, raro,
-      conviene: !!casa && casa >= MIN_COMBO_ODDS && casa * prob > 1 && !raro && !flojo };
+      conviene: !!casa && casa >= MIN_COMBO_ODDS && casa * prob > 1 && !raro && !flojo && !quitada };
   }).filter(Boolean);
 }
 
@@ -5617,7 +5625,7 @@ function candidatos(f) {
 // tu casa manda esa; si no, la de referencia; sin ninguna, se muestra la cuota
 // mínima que habría que pedir. Las que pagan menos de lo justo no se proponen.
 const paga = p => p.casa || p.ref;
-const viable = p => !p.flojo && (!paga(p) || (paga(p) * p.prob >= 0.999 && !(p.modelo != null && p.modelo - 1 / paga(p) > 0.15)));
+const viable = p => !p.flojo && !p.quitada && (!paga(p) || (paga(p) * p.prob >= 0.999 && !(p.modelo != null && p.modelo - 1 / paga(p) > 0.15)));
 
 // Manda la cuota de la casa. Una escrita a mano nunca esconde la fila: se ve el veredicto.
 function elegible(f, p) {
@@ -5638,6 +5646,154 @@ function mejorPick(f, mercado) {
   // Sin cuota: la que más se sale de lo normal en esa liga.
   const claras = cands.filter(p => p.prob >= 0.55);
   return { pick: mayor(claras.length ? claras : cands, p => p.prob - (p.base ?? p.prob)), buena: false };
+}
+
+// ── Cuotas de cada partido: ver, comprobar y actualizar ──────
+// Cuándo se puso cada cuota, cuánto pagaba antes y si la casa ya no la tiene.
+let CUOTAS_INFO = JSON.parse(localStorage.getItem('fsp_cuotas_info') || '{}');
+const infoCuota = clave => (CUOTAS_INFO[clave] || {})[MI_CASA];
+
+// valor: la cuota nueva (o vacío para borrarla). anterior: la que se veía antes.
+function fijarCuota(clave, valor, anterior) {
+  const n = parseFloat(String(valor).replace(',', '.'));
+  const casas = MIS_CUOTAS[clave] || {}, info = CUOTAS_INFO[clave] || {};
+  if (n > 1 && n < 1000) {
+    const previa = casas[MI_CASA] ?? anterior ?? null;
+    // Si solo se confirma la misma, se conserva la comparación que ya había.
+    info[MI_CASA] = { ts: Date.now(), antes: casas[MI_CASA] === n ? info[MI_CASA]?.antes ?? null : previa };
+    casas[MI_CASA] = n;
+  } else {
+    delete casas[MI_CASA];
+    delete info[MI_CASA];
+  }
+  guardarCuotas(clave, casas, info);
+}
+function marcarNoDisponible(clave) {
+  const casas = MIS_CUOTAS[clave] || {}, info = CUOTAS_INFO[clave] || {};
+  if (info[MI_CASA]?.no) delete info[MI_CASA];
+  else { delete casas[MI_CASA]; info[MI_CASA] = { ts: Date.now(), no: true }; }
+  guardarCuotas(clave, casas, info);
+}
+function guardarCuotas(clave, casas, info) {
+  if (Object.keys(casas).length) MIS_CUOTAS[clave] = casas; else delete MIS_CUOTAS[clave];
+  if (Object.keys(info).length) CUOTAS_INFO[clave] = info; else delete CUOTAS_INFO[clave];
+  try {
+    localStorage.setItem('fsp_mis_cuotas', JSON.stringify(MIS_CUOTAS));
+    localStorage.setItem('fsp_cuotas_info', JSON.stringify(CUOTAS_INFO));
+  } catch (e) {}
+}
+
+// Fecha en que football-data publicó las cuotas de referencia.
+function fechaReferencia() {
+  try {
+    const d = new Date(JSON.parse(localStorage.getItem('fsp_fixtures_meta')).sourceLastModified);
+    return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
+  } catch { return ''; }
+}
+
+let EDITOR = null; // { i, f, opciones, volver }
+const MERCADOS_EDITOR = ['1x2', 'goals', 'btts', 'corners', 'cards', 'shotsOn', 'shots', 'fouls'];
+
+// Todas las opciones del partido; ganador y 2.5 goles salen aunque no haya datos.
+function opcionesEditor(f) {
+  const lista = candidatos(f);
+  const base = [['1X2 — Gana ' + f.home, '1x2'], ['1X2 — Empate', '1x2'], ['1X2 — Gana ' + f.away, '1x2'], ['Over 2.5 goles', 'goals'], ['Under 2.5 goles', 'goals']];
+  for (const [label, market] of base) if (!lista.some(p => p.label === label)) lista.push({ label, market });
+  const linea = p => +(p.label.match(/\d+\.\d+/) || [0])[0];
+  return lista.sort((a, b) => MERCADOS_EDITOR.indexOf(a.market) - MERCADOS_EDITOR.indexOf(b.market)
+    || (a.market === '1x2' ? 0 : linea(a) - linea(b) || a.label.localeCompare(b.label)));
+}
+
+// Lo que se ve hoy para una opción: la escrita, la automática o la de referencia.
+function datosCuota(j) {
+  const { f, opciones } = EDITOR, p = opciones[j];
+  const clave = claveCuota(f, p), info = infoCuota(clave);
+  const mia = (MIS_CUOTAS[clave] || {})[MI_CASA] || null;
+  const auto = cuotaAuto(clave);
+  return { p, clave, info, mia, auto, conocida: mia ?? auto ?? p.ref ?? null };
+}
+
+function estadoCuota(j) {
+  const { p, info, mia, auto, conocida } = datosCuota(j);
+  const boton = (texto, accion) => `<button class="combo-btn-secondary" style="padding:4px 8px;font-size:11px" onclick="${accion}">${texto}</button>`;
+  if (info?.no) return `<span style="color:var(--red)">🚫 Marcada: ${MI_CASA} no la tiene. No se usa en combinadas.</span> ${boton('Deshacer', `noEsta(${j})`)}`;
+  const partes = [];
+  const actual = mia ?? auto;
+  if (actual) {
+    if (p.prob) partes.push(p.flojo ? '<span style="color:var(--amber)">⚠️ Un equipo casi nunca la cumple</span>' : veredicto(actual, p.prob, p.modelo != null && p.modelo - 1 / actual > 0.15));
+    if (mia && info) {
+      if (info.antes) partes.push(Math.abs(mia - info.antes) < 0.005 ? '= sigue igual'
+        : mia > info.antes ? `<span style="color:var(--accent)">▲ subió desde ${info.antes.toFixed(2)}</span>` : `<span style="color:var(--red)">▼ bajó desde ${info.antes.toFixed(2)}</span>`);
+      const horas = (Date.now() - info.ts) / 3600e3;
+      partes.push(`<span style="color:var(--muted)">puesta ${new Date(info.ts).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}${horas > 12 ? ' · revísala' : ''}</span>`);
+    } else if (!mia) partes.push('<span style="color:var(--muted)">automática</span>');
+  }
+  return `${partes.join(' · ')}
+    <div style="display:flex;gap:6px;margin-top:4px">${conocida ? boton(`✓ Está en ${(+conocida).toFixed(2)}`, `sigueIgual(${j})`) : ''}${boton('🚫 No está', `noEsta(${j})`)}</div>`;
+}
+
+function filaCuota(j) {
+  const { p, info, mia, auto } = datosCuota(j);
+  const detalle = [p.prob ? `Probabilidad ${Math.round(p.prob * 100)}% · mínimo ${(1 / p.prob).toFixed(2)}` : 'Sin datos para calcular', p.ref ? `referencia ${p.ref.toFixed(2)}` : ''].filter(Boolean).join(' · ');
+  return `<div style="border-top:1px solid var(--border);padding:9px 0">
+    <div style="display:flex;gap:8px;align-items:center">
+      <div style="flex:1;min-width:0;font-size:12px;color:var(--text)">${p.label.replace(/^[^—]+— /, '')}<div style="font-size:10px;color:var(--muted)">${detalle}</div></div>
+      <input id="cu${j}" inputmode="decimal" aria-label="Cuota hoy" value="${mia ? mia.toFixed(2) : ''}" placeholder="${info?.no ? '—' : auto ? (+auto).toFixed(2) : 'hoy'}" onchange="cambiarCuota(${j},this.value)"
+        style="width:78px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 6px;font-size:14px;text-align:center">
+    </div>
+    <div id="ce${j}" style="font-size:11px;margin-top:4px">${estadoCuota(j)}</div>
+  </div>`;
+}
+
+// Tras un cambio se recalcula y se repinta solo esa fila, sin perder el sitio.
+function refrescarCuota(j) {
+  const label = EDITOR.opciones[j].label;
+  const nueva = candidatos(EDITOR.f).find(p => p.label === label);
+  if (nueva) EDITOR.opciones[j] = nueva;
+  const { mia } = datosCuota(j);
+  campoDe('cu' + j).value = mia ? mia.toFixed(2) : '';
+  campoDe('ce' + j).innerHTML = estadoCuota(j);
+  repintarCombos();
+}
+function cambiarCuota(j, valor) {
+  const { clave, conocida } = datosCuota(j);
+  fijarCuota(clave, valor, conocida);
+  refrescarCuota(j);
+}
+function sigueIgual(j) {
+  const { clave, conocida } = datosCuota(j);
+  fijarCuota(clave, conocida, conocida);
+  refrescarCuota(j);
+}
+function noEsta(j) {
+  marcarNoDisponible(datosCuota(j).clave);
+  refrescarCuota(j);
+}
+
+// volver: 'analisis' si se abrió desde el análisis del partido.
+function abrirCuotas(i, volver) {
+  const f = PARTIDOS_ABIERTOS[i];
+  if (!f) return;
+  EDITOR = { i, f, opciones: opcionesEditor(f), volver };
+  const grupos = MERCADOS_EDITOR.map(m => [m, EDITOR.opciones.map((p, j) => [p, j]).filter(([p]) => p.market === m)]).filter(([, l]) => l.length);
+  const fecha = fechaReferencia();
+  campoDe('matchModalBox').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:11px;color:var(--muted)">💲 Cuotas · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
+    <div style="font-size:17px;font-weight:900;color:var(--text);margin:3px 0 8px">${f.home} vs ${f.away}</div>
+    <label style="font-size:12px;color:var(--muted)">Casa <select onchange="elegirCasa(this.value);abrirCuotas(${i}${volver ? `,'${volver}'` : ''})" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:13px">${CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <div style="font-size:11px;color:var(--muted2);margin-top:8px;line-height:1.5">Abre ${MI_CASA}, compara y escribe lo que pague hoy. Se guarda solo.<br>
+      "Referencia" es el promedio de varias casas${f.manual ? ' o lo que pusiste al crear el partido' : fecha ? ` publicado el ${fecha}` : ''}: <b>no es la cuota de ${MI_CASA}</b>.</div>
+    ${grupos.map(([m, l]) => {
+      const puestas = l.filter(([p]) => (MIS_CUOTAS[claveCuota(f, p)] || {})[MI_CASA]).length;
+      return `<details ${m === '1x2' || m === 'goals' || puestas ? 'open' : ''} style="margin-top:10px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--text);padding:4px 0">${nombreMercado({ market: m })}${puestas ? ` <span style="color:var(--accent);font-size:11px">· ${puestas} ${puestas === 1 ? 'puesta' : 'puestas'}</span>` : ''}</summary>
+        ${l.map(([, j]) => filaCuota(j)).join('')}
+      </details>`;
+    }).join('')}
+    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="${volver === 'analisis' ? `abrirAnalisis(${i})` : 'closeModal()'}">Listo</button>`;
+  campoDe('matchModal').style.display = 'flex';
+  campoDe('matchModalBox').scrollTop = 0;
 }
 
 // ── Qué apostar, cómo y por qué ──────────────────────────────
@@ -5765,11 +5921,7 @@ function repintarCombos() {
 
 function guardarCuota(i, valor) {
   const clave = COMBO_KEYS[i];
-  const n = parseFloat(String(valor).replace(',', '.'));
-  const casas = MIS_CUOTAS[clave] || {};
-  if (n > 1 && n < 1000) casas[MI_CASA] = n; else delete casas[MI_CASA];
-  if (Object.keys(casas).length) MIS_CUOTAS[clave] = casas; else delete MIS_CUOTAS[clave];
-  try { localStorage.setItem('fsp_mis_cuotas', JSON.stringify(MIS_CUOTAS)); } catch (e) {}
+  fijarCuota(clave, valor);
   repintarCombos();
 }
 
@@ -6381,7 +6533,7 @@ function abrirAnalisis(i, volver) {
   OPCIONES_ABIERTAS = candidatos(f).filter(p => p.prob >= 0.5).sort((a, b) => b.prob - a.prob);
   const opciones = OPCIONES_ABIERTAS.map((p, j) => {
     const avisos = alertasDe(f, p);
-    const cuota = p.casa ? `${MI_CASA} @${p.casa.toFixed(2)} ${p.conviene ? '✅' : '❌'}` : `pide ${p.justa.toFixed(2)}`;
+    const cuota = p.quitada ? `🚫 no está en ${MI_CASA}` : p.casa ? `${MI_CASA} @${p.casa.toFixed(2)} ${p.conviene ? '✅' : '❌'}` : `pide ${p.justa.toFixed(2)}`;
     return `<details style="border-top:1px solid var(--border);padding:7px 0">
       <summary style="cursor:pointer;font-size:12px;color:var(--text)">${p.label} · <b style="color:var(--accent)">${Math.round(p.prob * 100)}%</b> · <span style="color:var(--muted2)">${cuota}</span>${avisos.length ? ` <span style="color:var(--amber)">⚠️${avisos.length}</span>` : ''}</summary>
       <div style="font-size:11px;color:var(--muted2);line-height:1.5;margin-top:4px">${porQue({ f, pick: p })}</div>
@@ -6396,6 +6548,7 @@ function abrirAnalisis(i, volver) {
     ${volver != null ? `<button class="combo-btn-secondary" style="margin-top:6px" onclick="openComboDetail(${volver})">← Volver a la combinada</button>` : ''}
     ${EN_ARMADO ? `<div style="border:1px solid var(--accent);border-radius:8px;padding:10px;margin-top:10px;font-size:12px;color:var(--text)">Estás armando una apuesta (${EN_ARMADO.legs.length} ${EN_ARMADO.legs.length === 1 ? 'selección' : 'selecciones'}). Baja a "Opciones de este partido", toca una y dale Agregar.
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="combo-btn-secondary" onclick="nuevaApuesta()">Ver mi apuesta</button><button class="combo-btn-secondary" onclick="elegirPartido()">Cambiar de partido</button></div></div>` : ''}
+    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="abrirCuotas(${i},'analisis')">💲 Ver y cambiar las cuotas</button>
     ${tituloSeccion('Total por partido (promedio)')}
     ${tablaStats([`${f.home} en casa`, `${f.away} fuera`, 'Cruces', 'Liga'], totales)}
     <div style="font-size:10px;color:var(--muted);margin-top:4px">Esta temporada: ${d.local.length} partidos en casa, ${d.visita.length} fuera. Cruces: ${d.cruces.length ? d.cruces.map(m => m.Date).join(' y ') : 'no hay en el historial'}.</div>
@@ -7154,7 +7307,7 @@ function apostarOpcion(i, j) {
 // No incluye las claves de Gemini ni de OddsPapi.
 async function descargarDatos() {
   const nombre = `apuestas_${new Date().toISOString().slice(0, 10)}.json`;
-  const texto = JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, misCuotas: MIS_CUOTAS }, null, 1);
+  const texto = JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO }, null, 1);
   const cap = window.Capacitor;
   try {
     if (cap?.isNativePlatform?.()) {
@@ -7188,6 +7341,8 @@ async function cargarDatos(input) {
     }
     STATE.trackedCombos = [...porId.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     Object.assign(MIS_CUOTAS, datos.misCuotas || {});
+    Object.assign(CUOTAS_INFO, datos.cuotasInfo || {});
+    localStorage.setItem('fsp_cuotas_info', JSON.stringify(CUOTAS_INFO));
     saveCombos_persist();
     localStorage.setItem('fsp_mis_cuotas', JSON.stringify(MIS_CUOTAS));
     showToast(`✅ Copia cargada: ${nuevas} apuestas nuevas`);
