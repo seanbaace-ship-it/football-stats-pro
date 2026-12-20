@@ -5718,17 +5718,33 @@ function fechaReferencia() {
   } catch { return ''; }
 }
 
-let EDITOR = null; // { i, f, opciones, volver }
-const MERCADOS_EDITOR = ['1x2', 'goals', 'btts', 'corners', 'cards', 'shotsOn', 'shots', 'fouls'];
+let EDITOR = null; // { i, f, opciones, volver, sel }
 
-// Todas las opciones del partido; ganador y 2.5 goles salen aunque no haya datos.
+// Las filas del cuadro, como en "Agregar partido a mano".
+const FILAS_CUOTAS = [
+  ['1x2', '1X2'], ['goals', 'Goles'], ['btts', 'Ambos marcan'], ['corners', 'Corners'], ['cards', 'Tarjetas'],
+  ['shotsOn', 'Tiros a puerta'], ['shots', 'Tiros'], ['fouls', 'Faltas']
+];
+
+// Todas las opciones del cuadro, haya o no datos para calcularlas.
 function opcionesEditor(f) {
   const lista = candidatos(f);
-  const base = [['1X2 — Gana ' + f.home, '1x2'], ['1X2 — Empate', '1x2'], ['1X2 — Gana ' + f.away, '1x2'], ['Over 2.5 goles', 'goals'], ['Under 2.5 goles', 'goals']];
+  const base = [['1X2 — Gana ' + f.home, '1x2'], ['1X2 — Empate', '1x2'], ['1X2 — Gana ' + f.away, '1x2']];
+  for (const [key, mk] of Object.entries(STAT_MARKETS)) {
+    for (const l of mk.lineas) base.push([mk.etiqueta(true, l), key], [mk.etiqueta(false, l), key]);
+  }
   for (const [label, market] of base) if (!lista.some(p => p.label === label)) lista.push({ label, market });
-  const linea = p => +(p.label.match(/\d+\.\d+/) || [0])[0];
-  return lista.sort((a, b) => MERCADOS_EDITOR.indexOf(a.market) - MERCADOS_EDITOR.indexOf(b.market)
-    || (a.market === '1x2' ? 0 : linea(a) - linea(b) || a.label.localeCompare(b.label)));
+  return lista;
+}
+
+// Las casillas de una fila: [índice de la opción, nombre corto].
+function casillas(mercado, linea) {
+  const { f, opciones } = EDITOR;
+  const de = label => opciones.findIndex(p => p.label === label);
+  if (mercado === '1x2') return [[de('1X2 — Gana ' + f.home), 'Local'], [de('1X2 — Empate'), 'Empate'], [de('1X2 — Gana ' + f.away), 'Visit.']];
+  const et = STAT_MARKETS[mercado].etiqueta;
+  const nombres = mercado === 'btts' ? ['Sí', 'No'] : ['Más', 'Menos'];
+  return [true, false].map((over, k) => [de(et(over, linea)), nombres[k]]);
 }
 
 // Lo que se ve hoy para una opción: la escrita, la automática o la de referencia.
@@ -5740,10 +5756,13 @@ function datosCuota(j) {
   return { p, clave, info, mia, auto, conocida: mia ?? auto ?? p.ref ?? null };
 }
 
+// Explicación de la casilla elegida, con sus dos botones.
 function estadoCuota(j) {
   const { p, info, mia, auto, conocida } = datosCuota(j);
-  const boton = (texto, accion) => `<button class="combo-btn-secondary" style="padding:4px 8px;font-size:11px" onclick="${accion}">${texto}</button>`;
-  if (info?.no) return `<span style="color:var(--red)">🚫 Marcada: ${MI_CASA} no la tiene. No se usa en combinadas.</span> ${boton('Deshacer', `noEsta(${j})`)}`;
+  const boton = (texto, accion) => `<button class="combo-btn-secondary" style="padding:5px 9px;font-size:11px" onclick="${accion}">${texto}</button>`;
+  const titulo = `<div style="color:var(--text);font-weight:700">${p.label}</div>
+    <div style="color:var(--muted)">${[p.prob ? `Probabilidad ${Math.round(p.prob * 100)}% · mínimo ${(1 / p.prob).toFixed(2)}` : 'Sin datos para calcular', p.ref ? `referencia ${p.ref.toFixed(2)}` : ''].filter(Boolean).join(' · ')}</div>`;
+  if (info?.no) return `${titulo}<div style="color:var(--red)">🚫 ${MI_CASA} no la tiene: no se usa en combinadas.</div>${boton('Deshacer', `noEsta(${j})`)}`;
   const partes = [];
   const actual = mia ?? auto;
   if (actual) {
@@ -5755,70 +5774,121 @@ function estadoCuota(j) {
       partes.push(`<span style="color:var(--muted)">puesta ${new Date(info.ts).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}${horas > 12 ? ' · revísala' : ''}</span>`);
     } else if (!mia) partes.push('<span style="color:var(--muted)">automática</span>');
   }
-  return `${partes.join(' · ')}
-    <div style="display:flex;gap:6px;margin-top:4px">${conocida ? boton(`✓ Está en ${(+conocida).toFixed(2)}`, `sigueIgual(${j})`) : ''}${boton('🚫 No está', `noEsta(${j})`)}</div>`;
+  return `${titulo}<div>${partes.join(' · ')}</div>
+    <div style="display:flex;gap:6px;margin-top:4px">${conocida ? boton(`✓ Sigue en ${(+conocida).toFixed(2)}`, `sigueIgual(${j})`) : ''}${boton('🚫 No está', `noEsta(${j})`)}</div>`;
 }
 
-function filaCuota(j) {
-  const { p, info, mia, auto } = datosCuota(j);
-  const detalle = [p.prob ? `Probabilidad ${Math.round(p.prob * 100)}% · mínimo ${(1 / p.prob).toFixed(2)}` : 'Sin datos para calcular', p.ref ? `referencia ${p.ref.toFixed(2)}` : ''].filter(Boolean).join(' · ');
-  return `<div style="border-top:1px solid var(--border);padding:9px 0">
-    <div style="display:flex;gap:8px;align-items:center">
-      <div style="flex:1;min-width:0;font-size:12px;color:var(--text)">${p.label.replace(/^[^—]+— /, '')}<div style="font-size:10px;color:var(--muted)">${detalle}</div></div>
-      <input id="cu${j}" inputmode="decimal" aria-label="Cuota hoy" value="${mia ? mia.toFixed(2) : ''}" placeholder="${info?.no ? '—' : auto ? (+auto).toFixed(2) : 'hoy'}" onchange="cambiarCuota(${j},this.value)"
-        style="width:78px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 6px;font-size:14px;text-align:center">
-    </div>
-    <div id="ce${j}" style="font-size:11px;margin-top:4px">${estadoCuota(j)}</div>
-  </div>`;
+// La línea pequeña debajo de cada casilla.
+function notaCuota(j, nombre) {
+  const { p, info, mia } = datosCuota(j);
+  if (info?.no) return `${nombre} <span style="color:var(--red)">🚫</span>`;
+  if (mia) {
+    const juicio = !p.prob ? '' : p.flojo ? '⚠️' : mia * p.prob > 1 ? '✅' : '❌';
+    const cambio = !info?.antes || Math.abs(mia - info.antes) < 0.005 ? ''
+      : mia > info.antes ? ' <span style="color:var(--accent)">▲</span>' : ' <span style="color:var(--red)">▼</span>';
+    return `${nombre} ${juicio}${cambio}`;
+  }
+  return p.prob ? `${nombre}<br>mín ${(1 / p.prob).toFixed(2)}` : nombre;
 }
 
-// Tras un cambio se recalcula y se repinta solo esa fila, sin perder el sitio.
-function refrescarCuota(j) {
-  const label = EDITOR.opciones[j].label;
-  const nueva = candidatos(EDITOR.f).find(p => p.label === label);
-  if (nueva) EDITOR.opciones[j] = nueva;
-  const { mia } = datosCuota(j);
-  campoDe('cu' + j).value = mia ? mia.toFixed(2) : '';
-  campoDe('ce' + j).innerHTML = estadoCuota(j);
+function celdaCuota([j, nombre]) {
+  const { mia, conocida } = datosCuota(j);
+  return `<input id="cu${j}" inputmode="decimal" aria-label="${nombre}" value="${mia ? mia.toFixed(2) : ''}" placeholder="${conocida && !mia ? (+conocida).toFixed(2) : ''}" onfocus="verCuota(${j})" onclick="verCuota(${j})" onchange="cambiarCuota(${j},this.value)"
+      style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 4px;color:var(--text);font-family:var(--font-body);font-size:13px;text-align:center">
+    <div id="cc${j}" data-nombre="${nombre}" style="font-size:9px;line-height:1.3;color:var(--muted);text-align:center;margin-top:2px">${notaCuota(j, nombre)}</div>`;
+}
+
+const tieneDato = j => { const d = datosCuota(j); return !!(d.mia || d.info?.no); };
+
+function filaCuotas(mercado, nombre, linea) {
+  const mk = STAT_MARKETS[mercado];
+  const celdas = casillas(mercado, linea);
+  const selector = mk && mk.lineas.length > 1
+    ? `<select aria-label="Línea de ${nombre}" onchange="cambiarLinea('${mercado}',this.value)" style="display:block;margin-top:2px;background:var(--surface2);border:1px solid var(--border);color:var(--accent);border-radius:6px;padding:2px 3px;font-size:11px">
+        ${mk.lineas.map(l => `<option value="${l}" ${l === linea ? 'selected' : ''}>${l}${casillas(mercado, l).some(([j]) => tieneDato(j)) ? ' ●' : ''}</option>`).join('')}</select>` : '';
+  return `<tr id="fc-${mercado}">
+    <td style="padding:5px 4px 5px 0;font-size:11px;color:var(--muted2);vertical-align:top">${nombre}${selector}</td>
+    ${[0, 1, 2].map(k => `<td style="padding:3px;vertical-align:top">${celdas[k] ? celdaCuota(celdas[k]) : ''}</td>`).join('')}
+  </tr>`;
+}
+
+function cambiarLinea(mercado, linea) {
+  const nombre = FILAS_CUOTAS.find(x => x[0] === mercado)[1];
+  document.getElementById('fc-' + mercado).outerHTML = filaCuotas(mercado, nombre, +linea);
+}
+
+function verCuota(j) {
+  EDITOR.sel = j;
+  campoDe('cuDetalle').innerHTML = estadoCuota(j);
+}
+
+// Tras un cambio se recalcula y se repinta sin cerrar el cuadro ni perder el sitio.
+function refrescarCuotas() {
+  const nuevas = candidatos(EDITOR.f);
+  EDITOR.opciones = EDITOR.opciones.map(p => nuevas.find(x => x.label === p.label) || p);
+  document.querySelectorAll('[id^="cc"][data-nombre]').forEach(el => {
+    const j = +el.id.slice(2), { mia, conocida } = datosCuota(j);
+    const caja = campoDe('cu' + j);
+    el.innerHTML = notaCuota(j, el.dataset.nombre);
+    if (document.activeElement !== caja) caja.value = mia ? mia.toFixed(2) : '';
+    caja.placeholder = conocida && !mia ? (+conocida).toFixed(2) : '';
+  });
+  if (EDITOR.sel != null) campoDe('cuDetalle').innerHTML = estadoCuota(EDITOR.sel);
   repintarCombos();
 }
 function cambiarCuota(j, valor) {
   const { clave, conocida } = datosCuota(j);
   fijarCuota(clave, valor, conocida);
-  refrescarCuota(j);
+  EDITOR.sel = j;
+  refrescarCuotas();
 }
 function sigueIgual(j) {
   const { clave, conocida } = datosCuota(j);
   fijarCuota(clave, conocida, conocida);
-  refrescarCuota(j);
+  refrescarCuotas();
 }
 function noEsta(j) {
   marcarNoDisponible(datosCuota(j).clave);
-  refrescarCuota(j);
+  refrescarCuotas();
+}
+
+function listoCuotas() {
+  const { i, volver } = EDITOR;
+  showToast('✅ Cuotas guardadas');
+  if (volver === 'analisis') abrirAnalisis(i); else closeModal();
 }
 
 // volver: 'analisis' si se abrió desde el análisis del partido.
 function abrirCuotas(i, volver) {
   const f = PARTIDOS_ABIERTOS[i];
   if (!f) return;
-  EDITOR = { i, f, opciones: opcionesEditor(f), volver };
-  const grupos = MERCADOS_EDITOR.map(m => [m, EDITOR.opciones.map((p, j) => [p, j]).filter(([p]) => p.market === m)]).filter(([, l]) => l.length);
+  EDITOR = { i, f, volver, sel: null, opciones: [] };
+  EDITOR.opciones = opcionesEditor(f);
+  loadBadgeMap();
+  const escudo = e => `<img src="${(BADGE_MAP || {})[normTeamName(e).toLowerCase()] || badgePlaceholder(e)}" onerror="this.src='${badgePlaceholder(e)}'" style="width:36px;height:36px;object-fit:contain">`;
+  const equipo = e => `<div style="flex:1;min-width:0;text-align:center">${escudo(e)}<div style="font-size:13px;font-weight:800;color:var(--text)">${e}</div></div>`;
+  // Se abre en la línea que ya tenga algo escrito; si no, en la habitual.
+  const lineaDe = m => {
+    const mk = STAT_MARKETS[m];
+    return mk && (mk.lineas.find(l => casillas(m, l).some(([j]) => tieneDato(j))) ?? mk.linea);
+  };
   const fecha = fechaReferencia();
   campoDe('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:11px;color:var(--muted)">💲 Cuotas · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
-    <div style="font-size:17px;font-weight:900;color:var(--text);margin:3px 0 8px">${f.home} vs ${f.away}</div>
-    <label style="font-size:12px;color:var(--muted)">Casa <select onchange="elegirCasa(this.value);abrirCuotas(${i}${volver ? `,'${volver}'` : ''})" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:13px">${CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-    <div style="font-size:11px;color:var(--muted2);margin-top:8px;line-height:1.5">Abre ${MI_CASA}, compara y escribe lo que pague hoy. Se guarda solo.<br>
-      "Referencia" es el promedio de varias casas${f.manual ? ' o lo que pusiste al crear el partido' : fecha ? ` publicado el ${fecha}` : ''}: <b>no es la cuota de ${MI_CASA}</b>.</div>
-    ${grupos.map(([m, l]) => {
-      const puestas = l.filter(([p]) => (MIS_CUOTAS[claveCuota(f, p)] || {})[MI_CASA]).length;
-      return `<details ${m === '1x2' || m === 'goals' || puestas ? 'open' : ''} style="margin-top:10px">
-        <summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--text);padding:4px 0">${nombreMercado({ market: m })}${puestas ? ` <span style="color:var(--accent);font-size:11px">· ${puestas} ${puestas === 1 ? 'puesta' : 'puestas'}</span>` : ''}</summary>
-        ${l.map(([, j]) => filaCuota(j)).join('')}
-      </details>`;
-    }).join('')}
-    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="${volver === 'analisis' ? `abrirAnalisis(${i})` : 'closeModal()'}">Listo</button>`;
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">✏️ Editar cuotas · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
+    <div style="display:flex;align-items:center;gap:8px">${equipo(f.home)}<span style="font-weight:900;color:var(--muted)">VS</span>${equipo(f.away)}</div>
+    <label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">Casa
+      <select class="filter-select" style="width:100%;margin-top:3px" onchange="elegirCasa(this.value);abrirCuotas(${i}${volver ? `,'${volver}'` : ''})">${CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <div style="font-size:11px;font-weight:700;color:var(--text);margin:12px 0 2px">Cuotas de hoy en ${MI_CASA}</div>
+    <div style="font-size:10px;color:var(--muted);line-height:1.4">En gris, la referencia${f.manual ? '' : `: promedio de varias casas${fecha ? ' del ' + fecha : ''}`}. Toca una casilla para ver el detalle.</div>
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px">
+      <colgroup><col style="width:28%"><col><col><col></colgroup>
+      ${FILAS_CUOTAS.map(([m, n]) => filaCuotas(m, n, lineaDe(m))).join('')}
+    </table>
+    <div style="position:sticky;bottom:-22px;margin:14px -22px -22px;padding:10px 22px 22px;background:var(--surface);border-top:1px solid var(--border2)">
+      <div id="cuDetalle" style="font-size:11px;line-height:1.5;color:var(--muted2);margin-bottom:8px">Escribe la cuota en la casilla. Se guarda sola.</div>
+      <button class="combo-btn-primary" style="width:100%" onclick="listoCuotas()">💾 Guardar cuotas</button>
+    </div>`;
   campoDe('matchModal').style.display = 'flex';
   campoDe('matchModalBox').scrollTop = 0;
 }
