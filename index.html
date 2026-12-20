@@ -70,18 +70,18 @@
   }
 
 /* [FIX 3] Botón Guardar */
-.btn-save{background:rgba(77,171,247,.12);border:1px solid rgba(77,171,247,.3);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:700;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
-.btn-save:hover{background:rgba(77,171,247,.22);border-color:var(--accent)}
+.btn-save{background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:700;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-save:hover{background:rgba(var(--accent-rgb),.22);border-color:var(--accent)}
 .btn-save:active{transform:scale(.97)}
 /* Mismo estilo que .btn-save/.btn-update pero SIN quedar atrapados por la
    regla @media(max-width:960px) que oculta los botones del header en
    celular (.btn-save/.btn-update ahí abajo) -- estos botones de combinadas
    sí deben verse siempre en móvil. */
-.combo-btn-primary{background:rgba(77,171,247,.12);border:1px solid rgba(77,171,247,.3);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:700;padding:9px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
-.combo-btn-primary:hover{background:rgba(77,171,247,.22);border-color:var(--accent)}
+.combo-btn-primary{background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:700;padding:9px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
+.combo-btn-primary:hover{background:rgba(var(--accent-rgb),.22);border-color:var(--accent)}
 .combo-btn-primary:active{transform:scale(.97)}
-.combo-btn-secondary{display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.25);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:600;padding:9px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
-.combo-btn-secondary:hover{background:rgba(77,171,247,.2)}
+.combo-btn-secondary{display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.25);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:600;padding:9px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
+.combo-btn-secondary:hover{background:rgba(var(--accent-rgb),.2)}
 
 
 /* ═══════════════════════════════════════════════════════
@@ -102,7 +102,7 @@
 .auth-input:focus{border-color:var(--accent)}
 .auth-btn{width:100%;background:var(--accent);color:var(--bg);border:none;border-radius:10px;padding:13px;font-family:var(--font-body);font-size:14px;font-weight:800;cursor:pointer;transition:.2s;margin-top:4px}
 .auth-btn:hover{filter:brightness(1.1)}
-.auth-btn.secondary{background:rgba(77,171,247,.1);color:var(--accent);border:1px solid rgba(77,171,247,.3);margin-top:10px}
+.auth-btn.secondary{background:rgba(var(--accent-rgb),.1);color:var(--accent);border:1px solid rgba(var(--accent-rgb),.3);margin-top:10px}
 .auth-btn.danger{background:rgba(255,128,102,.1);color:var(--red);border:1px solid rgba(255,128,102,.3)}
 .auth-error{color:var(--red);font-size:12px;text-align:center;margin-top:10px;min-height:18px;font-weight:600}
 .auth-success{color:var(--green);font-size:12px;text-align:center;margin-top:10px;font-weight:600}
@@ -122,7 +122,7 @@
 /* Current user badge in header */
 .user-badge{display:flex;align-items:center;gap:8px;cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid var(--border);transition:.15s;font-size:12px;color:var(--text)}
 .user-badge:hover{border-color:var(--border2)}
-.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#4dabf7);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--bg);flex-shrink:0}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--blue));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--bg);flex-shrink:0}
 
 /* Clave de API de IA (Gemini) — cada usuario guarda la suya en su propio navegador */
 .apikey-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:700;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)}
@@ -154,7 +154,7 @@
 /* ── Próximos Partidos — mejoras visuales ─────────────────── */
 .fixture-standing-badge{
   display:inline-flex;align-items:center;gap:4px;
-  background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.25);
+  background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.25);
   color:var(--accent);font-size:11px;font-weight:700;
   padding:2px 8px;border-radius:8px;
 }
@@ -222,7 +222,7 @@
 }
 .fixture-filter-pill:hover{
   border-color:var(--accent);color:var(--accent);
-  background:rgba(77,171,247,.06);
+  background:rgba(var(--accent-rgb),.06);
 }
 .fixture-filter-pill.active{
   background:var(--accent);color:var(--bg);
@@ -242,7 +242,7 @@
   font-size:11px;color:var(--muted);
 }
 .fixture-active-tag{
-  background:rgba(77,171,247,.12);border:1px solid rgba(77,171,247,.3);
+  background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);
   color:var(--accent);font-size:11px;font-weight:700;
   padding:2px 8px;border-radius:8px;
   display:inline-flex;align-items:center;gap:4px;
@@ -260,7 +260,7 @@
   transition:.2s;
 }
 .team-pos-tag:hover {
-  background:rgba(77,171,247,.1);border-color:rgba(77,171,247,.4);
+  background:rgba(var(--accent-rgb),.1);border-color:rgba(var(--accent-rgb),.4);
   color:var(--accent);
 }
 /* Posición 1-3: dorado/plata/bronce */
@@ -272,30 +272,36 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap');
 
 :root{
-  --bg:#0a101c; --surface:#101a2b; --surface2:#162236;
-  --border:#213249; --border2:#2f4766;
-  --accent:#4dabf7; --accent2:#5ce1e6; --accent3:#ff8066;
-  --text:#eef1f8; --muted:#7d8aa5; --muted2:#a3b0c9;
-  --card-bg:rgba(16,26,43,0.9);
-  --green:#4dabf7; --red:#ff8066; --amber:#ffc94d; --blue:#5ce1e6;
-  --font-display:'Aptos Narrow','Nunito',sans-serif;
-  --font-body:'Aptos Narrow','Nunito Sans',sans-serif;
-  --chart-hue-a:200; --chart-hue-b:255;
+  --velo-rgb:255,255,255; --oro:#fbbf24; --plata:#94a3b8; --bronce:#cd7c3a; --bg:#0a101c; --surface:#101a2b; --surface2:#162236; --border:#213249; --border2:#2f4766; --accent:#4dabf7; --accent2:#5ce1e6; --accent3:#ff8066; --text:#eef1f8; --muted:#7d8aa5; --muted2:#a3b0c9; --card-bg:rgba(16,26,43,0.9); --green:#4dabf7; --red:#ff8066; --amber:#ffc94d; --blue:#5ce1e6; --header-bg:rgba(10,16,28,.95); --green-rgb:77,171,247; --red-rgb:255,128,102; --accent-rgb:77,171,247; --blue-rgb:92,225,230; --chart-hue-a:200; --chart-hue-b:255; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:dark;
 }
-
-/* TEMAS: cada uno redefine las variables de color; la app solo usa variables.
-   Ver FSPTema en los scripts para el selector. */
 [data-theme="azul"]{
-  --bg:#0a101c; --surface:#101a2b; --surface2:#162236;
-  --border:#213249; --border2:#2f4766;
-  --accent:#4dabf7; --accent2:#5ce1e6; --accent3:#ff8066;
-  --text:#eef1f8; --muted:#7d8aa5; --muted2:#a3b0c9;
-  --card-bg:rgba(16,26,43,0.9);
-  --green:#4dabf7; --red:#ff8066; --amber:#ffc94d; --blue:#5ce1e6;
-  --font-display:'Aptos Narrow','Nunito',sans-serif;
-  --font-body:'Aptos Narrow','Nunito Sans',sans-serif;
-  --chart-hue-a:200; --chart-hue-b:255;
+  --bg:#0a101c; --surface:#101a2b; --surface2:#162236; --border:#213249; --border2:#2f4766; --accent:#4dabf7; --accent2:#5ce1e6; --accent3:#ff8066; --text:#eef1f8; --muted:#7d8aa5; --muted2:#a3b0c9; --card-bg:rgba(16,26,43,0.9); --green:#4dabf7; --red:#ff8066; --amber:#ffc94d; --blue:#5ce1e6; --header-bg:rgba(10,16,28,.95); --green-rgb:77,171,247; --red-rgb:255,128,102; --accent-rgb:77,171,247; --blue-rgb:92,225,230; --chart-hue-a:200; --chart-hue-b:255; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:dark;
 }
+[data-theme="rojo"]{
+  --bg:#0b0b0d; --surface:#17171b; --surface2:#222228; --border:#303039; --border2:#464652; --accent:#ff5a63; --accent2:#ff9da3; --accent3:#ffb02e; --text:#ffffff; --muted:#94949f; --muted2:#bdbdc7; --card-bg:rgba(23,23,27,0.92); --green:#3ddc84; --red:#ff5a63; --amber:#ffc94d; --blue:#ffffff; --header-bg:#c8121e; --green-rgb:61,220,132; --red-rgb:255,90,99; --accent-rgb:255,90,99; --blue-rgb:255,255,255; --chart-hue-a:340; --chart-hue-b:385; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:dark;
+}
+[data-theme="rojoblanco"]{
+  --velo-rgb:20,35,70; --oro:#8a6100; --plata:#4b5870; --bronce:#8c4a12; --bg:#f4f4f5; --surface:#ffffff; --surface2:#ececef; --border:#d9d9de; --border2:#b4b4bd; --accent:#c30f27; --accent2:#8a0b1c; --accent3:#b45309; --text:#121214; --muted:#61616b; --muted2:#3f3f47; --card-bg:rgba(255,255,255,0.97); --green:#11753a; --red:#c30f27; --amber:#8f5a00; --blue:#121214; --header-bg:#111114; --green-rgb:17,117,58; --red-rgb:195,15,39; --accent-rgb:195,15,39; --blue-rgb:18,18,20; --chart-hue-a:340; --chart-hue-b:380; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:light;
+}
+[data-theme="azulblanco"]{
+  --velo-rgb:20,35,70; --oro:#8a6100; --plata:#4b5870; --bronce:#8c4a12; --bg:#eef3fb; --surface:#ffffff; --surface2:#e3ebf8; --border:#cdd9ee; --border2:#a3b6da; --accent:#1050c8; --accent2:#0b3fa8; --accent3:#b45309; --text:#0c1a33; --muted:#54627f; --muted2:#35425f; --card-bg:rgba(255,255,255,0.97); --green:#11753a; --red:#c62828; --amber:#8f5a00; --blue:#1050c8; --header-bg:#0b3fa8; --green-rgb:17,117,58; --red-rgb:198,40,40; --accent-rgb:16,80,200; --blue-rgb:16,80,200; --chart-hue-a:212; --chart-hue-b:240; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:light;
+}
+[data-theme="dorado"]{
+  --bg:#0c0b09; --surface:#181611; --surface2:#23201a; --border:#3a3427; --border2:#554b36; --accent:#f5bd3b; --accent2:#ffe09a; --accent3:#ff8066; --text:#fbf7ee; --muted:#99907c; --muted2:#c4bba6; --card-bg:rgba(24,22,17,0.92); --green:#7fd67f; --red:#ff7a6b; --amber:#f5bd3b; --blue:#f5bd3b; --header-bg:#12100c; --green-rgb:127,214,127; --red-rgb:255,122,107; --accent-rgb:245,189,59; --blue-rgb:245,189,59; --chart-hue-a:38; --chart-hue-b:55; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:dark;
+}
+[data-theme="neon"]{
+  --bg:#150c29; --surface:#221440; --surface2:#2d1c52; --border:#443070; --border2:#5d4494; --accent:#c6ff3d; --accent2:#ff7ac0; --accent3:#ffb86b; --text:#f7f3ff; --muted:#a493cc; --muted2:#c4b6e8; --card-bg:rgba(34,20,64,0.92); --green:#c6ff3d; --red:#ff7ac0; --amber:#ffd166; --blue:#c6ff3d; --header-bg:#4c1fc0; --green-rgb:198,255,61; --red-rgb:255,122,192; --accent-rgb:198,255,61; --blue-rgb:198,255,61; --chart-hue-a:255; --chart-hue-b:300; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:dark;
+}
+[data-theme="naranja"]{
+  --bg:#101214; --surface:#1a1d21; --surface2:#252a30; --border:#353c45; --border2:#4c5561; --accent:#ff8a2a; --accent2:#5cc8ff; --accent3:#ff6b6b; --text:#f5f6f8; --muted:#8f9aa8; --muted2:#b8c1cc; --card-bg:rgba(26,29,33,0.92); --green:#4ade80; --red:#ff6b6b; --amber:#ffc94d; --blue:#ff8a2a; --header-bg:#ff7a10; --green-rgb:74,222,128; --red-rgb:255,107,107; --accent-rgb:255,138,42; --blue-rgb:255,138,42; --chart-hue-a:18; --chart-hue-b:48; --font-display:'Aptos Narrow','Nunito',sans-serif; --font-body:'Aptos Narrow','Nunito Sans',sans-serif; color-scheme:dark;
+}
+.header{background:var(--header-bg)}
+[data-theme="rojo"] .header{border-bottom:4px solid #ffffff;--text:#ffffff;--muted:#f3b9bd;--muted2:#ffffff;--surface:#8f0d16;--surface2:#8f0d16;--border:#f3b9bd;--border2:#f3b9bd;--accent:#ffffff;--accent-rgb:255,255,255;--blue:#ffffff;--blue-rgb:255,255,255;--green:#ffffff;--amber:#ffffff;--accent2:#ffffff;color:#ffffff}
+[data-theme="rojoblanco"] .header{border-bottom:4px solid #e11d2e;--text:#ffffff;--muted:#a9a9b4;--muted2:#ffffff;--surface:#222228;--surface2:#222228;--border:#a9a9b4;--border2:#a9a9b4;--accent:#ff5a63;--accent-rgb:255,90,99;--blue:#ffffff;--blue-rgb:255,255,255;--green:#ff5a63;--amber:#ffffff;--accent2:#ffffff;color:#ffffff}
+[data-theme="azulblanco"] .header{border-bottom:4px solid #4dabf7;--text:#ffffff;--muted:#b8c9ee;--muted2:#ffffff;--surface:#082d7a;--surface2:#082d7a;--border:#b8c9ee;--border2:#b8c9ee;--accent:#ffffff;--accent-rgb:255,255,255;--blue:#ffffff;--blue-rgb:255,255,255;--green:#ffffff;--amber:#ffffff;--accent2:#ffffff;color:#ffffff}
+[data-theme="dorado"] .header{border-bottom:4px solid #f5bd3b;--text:#fbf7ee;--muted:#99907c;--muted2:#fbf7ee;--surface:#23201a;--surface2:#23201a;--border:#99907c;--border2:#99907c;--accent:#f5bd3b;--accent-rgb:245,189,59;--blue:#fbf7ee;--blue-rgb:251,247,238;--green:#f5bd3b;--amber:#fbf7ee;--accent2:#fbf7ee;color:#fbf7ee}
+[data-theme="neon"] .header{border-bottom:4px solid #c6ff3d;--text:#ffffff;--muted:#cfc0f7;--muted2:#ffffff;--surface:#35158a;--surface2:#35158a;--border:#cfc0f7;--border2:#cfc0f7;--accent:#c6ff3d;--accent-rgb:198,255,61;--blue:#ffffff;--blue-rgb:255,255,255;--green:#c6ff3d;--amber:#ffffff;--accent2:#ffffff;color:#ffffff}
+[data-theme="naranja"] .header{border-bottom:4px solid #1d0d00;--text:#1d0d00;--muted:#4a2400;--muted2:#1d0d00;--surface:#ffa85c;--surface2:#ffa85c;--border:#4a2400;--border2:#4a2400;--accent:#1d0d00;--accent-rgb:29,13,0;--blue:#1d0d00;--blue-rgb:29,13,0;--green:#1d0d00;--amber:#1d0d00;--accent2:#1d0d00;color:#1d0d00}
 
 /* Sombra elevada en las tarjetas, sin movimiento: la inclinación al
    pasar o tocar estorbaba en las tarjetas de texto. */
@@ -310,21 +316,21 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--f
 ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
 
 /* bg mesh */
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 20% 0%,rgba(77,171,247,.04) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(77,171,247,.05) 0%,transparent 60%);pointer-events:none;z-index:0}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 20% 0%,rgba(var(--accent-rgb),.04) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(var(--blue-rgb),.05) 0%,transparent 60%);pointer-events:none;z-index:0}
 
 /* HEADER */
-.header{position:sticky;top:0;z-index:100;background:rgba(10,16,28,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:58px}
+.header{position:sticky;top:0;z-index:100;background:var(--header-bg);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:58px}
 .header-logo{display:flex;align-items:center;gap:10px}
 .logo-ball{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
 .logo-text{font-family:var(--font-display);font-size:22px;font-weight:900;letter-spacing:.5px;color:var(--text)}
 .logo-text span{color:var(--accent)}
 .header-divider{width:1px;height:28px;background:var(--border);margin:0 4px}
-.header-badge{font-size:11px;font-weight:600;color:var(--accent);background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.2);padding:3px 10px;border-radius:20px;letter-spacing:.3px}
+.header-badge{font-size:11px;font-weight:600;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.2);padding:3px 10px;border-radius:20px;letter-spacing:.3px}
 .header-spacer{flex:1}
-.btn-upload{display:flex;align-items:center;gap:7px;background:rgba(77,171,247,.12);border:1px solid rgba(77,171,247,.3);color:var(--blue);font-family:var(--font-body);font-size:12px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
-.btn-upload:hover{background:rgba(77,171,247,.2);border-color:var(--blue)}
-.btn-update{display:flex;align-items:center;gap:7px;background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.25);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
-.btn-update:hover{background:rgba(77,171,247,.2)}
+.btn-upload{display:flex;align-items:center;gap:7px;background:rgba(var(--blue-rgb),.12);border:1px solid rgba(var(--blue-rgb),.3);color:var(--blue);font-family:var(--font-body);font-size:12px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-upload:hover{background:rgba(var(--blue-rgb),.2);border-color:var(--blue)}
+.btn-update{display:flex;align-items:center;gap:7px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.25);color:var(--accent);font-family:var(--font-body);font-size:12px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-update:hover{background:rgba(var(--accent-rgb),.2)}
 #fileInput{display:none}
 #xlsxInput{display:none}
 .data-status{font-size:11px;color:var(--muted2);display:flex;align-items:center;gap:5px}
@@ -339,7 +345,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .sb-section{font-family:var(--font-display);font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:8px 10px 4px}
 .sb-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:.15s;border:1px solid transparent;color:var(--muted2);font-size:12px; /* [FIX 2] */font-weight:500}
 .sb-item:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
-.sb-item.active{background:rgba(77,171,247,.08);border-color:rgba(77,171,247,.2);color:var(--accent)}
+.sb-item.active{background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.2);color:var(--accent)}
 .sb-item .icon{width:18px;text-align:center;font-size:14px}
 .sb-divider{height:1px;background:var(--border);margin:6px 4px}
 .sb-mini-label{font-size:10px;color:var(--muted);padding:4px 10px}
@@ -407,7 +413,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 table{width:100%;border-collapse:collapse;font-size:12px}
 thead th{background:var(--surface2);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
 thead th.num{text-align:center}
-tbody tr{border-bottom:1px solid rgba(33,50,73,.5);transition:.12s;cursor:pointer}
+tbody tr{border-bottom:1px solid var(--border);transition:.12s;cursor:pointer}
 tbody tr:hover{background:var(--surface2)}
 tbody tr:last-child{border-bottom:none}
 tbody td{padding:9px 12px;color:var(--text);white-space:nowrap}
@@ -419,13 +425,13 @@ tbody td.num{text-align:center;color:var(--muted2)}
 
 /* RESULT BADGES */
 .rb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;font-size:10px;font-weight:800;font-family:var(--font-display)}
-.rb-H{background:rgba(77,171,247,.15);color:var(--green)}
+.rb-H{background:rgba(var(--accent-rgb),.15);color:var(--green)}
 .rb-D{background:rgba(91,115,153,.15);color:var(--muted2)}
 .rb-A{background:rgba(255,128,102,.15);color:var(--red)}
 
 /* CONDITION BADGE */
 .cond-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.3px}
-.cond-H{background:rgba(77,171,247,.12);color:var(--blue)}
+.cond-H{background:rgba(var(--blue-rgb),.12);color:var(--blue)}
 .cond-A{background:rgba(255,128,102,.12);color:var(--red)}
 
 /* STAT BARS */
@@ -433,7 +439,7 @@ tbody td.num{text-align:center;color:var(--muted2)}
 .stat-val{font-family:var(--font-display);font-size:14px;font-weight:700}
 .stat-val.left{color:var(--blue);text-align:right}
 .stat-val.right{color:var(--red)}
-.stat-track{height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.stat-track{height:5px;background:rgba(var(--velo-rgb),.05);border-radius:3px;overflow:hidden}
 .stat-bar-l{height:100%;background:var(--blue);border-radius:3px;float:right}
 .stat-bar-r{height:100%;background:var(--red);border-radius:3px}
 .stat-lbl{font-size:10px;color:var(--muted);text-align:center;line-height:1.3}
@@ -481,10 +487,10 @@ tbody td.num{text-align:center;color:var(--muted2)}
 .step-num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
 .step-body{font-size:13px;color:var(--muted2);line-height:1.65}
 .step-body strong{color:var(--text)}
-code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-radius:4px;font-size:11px;font-family:monospace}
+code{background:rgba(var(--accent-rgb),.08);color:var(--accent);padding:1px 6px;border-radius:4px;font-size:11px;font-family:monospace}
 .code-block{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:14px;font-family:monospace;font-size:11px;color:#7dd3a8;overflow-x:auto;margin:8px 0;white-space:pre;line-height:1.6}
 .drop-zone{border:2px dashed var(--border);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:.2s;margin-top:14px}
-.drop-zone:hover{border-color:var(--border2);background:rgba(255,255,255,.02)}
+.drop-zone:hover{border-color:var(--border2);background:rgba(var(--velo-rgb),.02)}
 .drop-zone label{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600;display:block;margin-bottom:4px}
 .drop-zone p{font-size:11px;color:var(--muted)}
 #updateStatus{margin-top:10px;font-size:13px;font-weight:600}
@@ -536,26 +542,26 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .drilldown-table{width:100%;border-collapse:collapse;font-size:12px}
 .drilldown-table thead th{background:var(--bg);color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:7px 10px;text-align:left;border-bottom:1px solid var(--border)}
 .drilldown-table thead th.num{text-align:center}
-.drilldown-table tbody tr{border-bottom:1px solid rgba(33,50,73,.4);transition:.1s;cursor:pointer}
-.drilldown-table tbody tr:hover{background:rgba(255,255,255,.03)}
+.drilldown-table tbody tr{border-bottom:1px solid var(--border);transition:.1s;cursor:pointer}
+.drilldown-table tbody tr:hover{background:rgba(var(--velo-rgb),.03)}
 .drilldown-table tbody td{padding:7px 10px;color:var(--text)}
 .drilldown-table tbody td.num{text-align:center;color:var(--muted2)}
 .drilldown-bar-wrap{display:flex;align-items:center;gap:8px}
-.drilldown-bar-bg{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.drilldown-bar-bg{flex:1;height:5px;background:rgba(var(--velo-rgb),.05);border-radius:3px;overflow:hidden}
 .drilldown-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
 .rank-medal{font-size:14px;width:24px;text-align:center}
 
 /* Chart box clickable highlight */
 .chart-box.clickable{cursor:pointer;transition:border-color .2s,box-shadow .2s}
-.chart-box.clickable:hover{border-color:var(--border2);box-shadow:0 0 0 1px rgba(77,171,247,.1)}
-.chart-box.has-drilldown{border-color:rgba(77,171,247,.3)}
+.chart-box.clickable:hover{border-color:var(--border2);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.1)}
+.chart-box.has-drilldown{border-color:rgba(var(--accent-rgb),.3)}
 .chart-click-hint{font-size:10px;color:var(--accent);opacity:.6;margin-left:6px;font-weight:500}
 
 /* Filter pills for match conditions */
 .filter-pills{display:flex;gap:6px}
 .filter-pill{background:none;border:1px solid var(--border);color:var(--muted2);font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;cursor:pointer;transition:.15s;font-family:var(--font-body)}
 .filter-pill:hover{border-color:var(--border2);color:var(--text)}
-.filter-pill.active-home{border-color:var(--blue);color:var(--blue);background:rgba(77,171,247,.1)}
+.filter-pill.active-home{border-color:var(--blue);color:var(--blue);background:rgba(var(--blue-rgb),.1)}
 .filter-pill.active-away{border-color:var(--red);color:var(--red);background:rgba(255,128,102,.1)}
 
 /* Match Analysis page */
@@ -566,10 +572,10 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .matchup-vs{display:flex;align-items:center;justify-content:center;height:60px;margin-top:60px;font-family:var(--font-display);font-size:22px;font-weight:900;color:var(--muted)}
 .matchup-team-header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .matchup-role-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.5px}
-.matchup-role-badge.home{background:rgba(77,171,247,.12);color:var(--blue)}
+.matchup-role-badge.home{background:rgba(var(--blue-rgb),.12);color:var(--blue)}
 .matchup-role-badge.away{background:rgba(255,128,102,.12);color:var(--red)}
 .matchup-team-name{font-family:var(--font-display);font-size:18px;font-weight:900;color:var(--text)}
-.matchup-stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(33,50,73,.4)}
+.matchup-stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
 .matchup-stat-row:last-child{border-bottom:none}
 .matchup-stat-label{font-size:11px;color:var(--muted);font-weight:500}
 .matchup-stat-val{font-family:var(--font-display);font-size:16px;font-weight:800}
@@ -619,7 +625,7 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .msv{font-family:var(--font-display);font-size:15px;font-weight:800}
 .msv.l{color:var(--blue);text-align:right}
 .msv.r{color:var(--red)}
-.mst{height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.mst{height:5px;background:rgba(var(--velo-rgb),.05);border-radius:3px;overflow:hidden}
 .msb-l{height:100%;background:var(--blue);border-radius:3px;float:right}
 .msb-r{height:100%;background:var(--red);border-radius:3px}
 .msl{font-size:10px;color:var(--muted);text-align:center;line-height:1.3}
@@ -634,7 +640,6 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
    sobre el color de fondo -- cada tema necesita su propia versión en rgba
    para que el header no se quede con el verde original encima de un fondo
    de otro color. */
-[data-theme="azul"] .header{background:rgba(10,16,28,.95)}
 
 /* Global search */
 .global-search-wrap{position:relative;flex:1;max-width:280px}
@@ -672,14 +677,14 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 /* Forma reciente chips */
 .form-strip{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
 .form-chip{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;font-family:var(--font-display)}
-.form-W{background:rgba(77,171,247,.2);color:var(--green)}
+.form-W{background:rgba(var(--accent-rgb),.2);color:var(--green)}
 .form-D{background:rgba(91,115,153,.2);color:var(--muted2)}
 .form-L{background:rgba(255,128,102,.2);color:var(--red)}
 .form-label{font-size:10px;color:var(--muted);margin-right:4px;font-weight:600;white-space:nowrap}
 
 /* Racha badge */
 .streak-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-block}
-.streak-W{background:rgba(77,171,247,.15);color:var(--green);border:1px solid rgba(77,171,247,.3)}
+.streak-W{background:rgba(var(--accent-rgb),.15);color:var(--green);border:1px solid rgba(var(--accent-rgb),.3)}
 .streak-D{background:rgba(91,115,153,.15);color:var(--muted2);border:1px solid rgba(91,115,153,.3)}
 .streak-L{background:rgba(255,128,102,.15);color:var(--red);border:1px solid rgba(255,128,102,.3)}
 
@@ -726,23 +731,23 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 /* ═══════════════════════════════════════════════════════════
    v6 — AI Predictor, Calendario, Quiniela, Localía, Alertas
 ════════════════════════════════════════════════════════════ */
-.ai-panel{background:linear-gradient(135deg,rgba(77,171,247,.06),rgba(77,171,247,.06));border:1px solid rgba(77,171,247,.2);border-radius:14px;padding:18px 20px;margin-top:14px;animation:fadeSlideIn .3s ease}
+.ai-panel{background:linear-gradient(135deg,rgba(var(--accent-rgb),.06),rgba(var(--blue-rgb),.06));border:1px solid rgba(var(--accent-rgb),.2);border-radius:14px;padding:18px 20px;margin-top:14px;animation:fadeSlideIn .3s ease}
 .ai-typing{display:flex;gap:5px;align-items:center;padding:8px 0}
 .ai-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:aiPulse 1.2s infinite}
 .ai-dot:nth-child(2){animation-delay:.2s}.ai-dot:nth-child(3){animation-delay:.4s}
 @keyframes aiPulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
 .ai-response{font-size:13px;color:var(--text);line-height:1.75;white-space:pre-wrap}
 .ai-response strong{color:var(--accent)}
-.ai-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.25);color:var(--accent);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:10px}
-.btn-ai{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:linear-gradient(135deg,rgba(77,171,247,.15),rgba(77,171,247,.15));border:1px solid rgba(77,171,247,.3);color:var(--accent);font-family:var(--font-display);font-size:15px;font-weight:700;padding:11px;border-radius:10px;cursor:pointer;transition:.2s;letter-spacing:.3px}
-.btn-ai:hover{background:linear-gradient(135deg,rgba(77,171,247,.25),rgba(77,171,247,.25));border-color:var(--accent)}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.25);color:var(--accent);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:10px}
+.btn-ai{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:linear-gradient(135deg,rgba(var(--accent-rgb),.15),rgba(var(--blue-rgb),.15));border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);font-family:var(--font-display);font-size:15px;font-weight:700;padding:11px;border-radius:10px;cursor:pointer;transition:.2s;letter-spacing:.3px}
+.btn-ai:hover{background:linear-gradient(135deg,rgba(var(--accent-rgb),.25),rgba(var(--blue-rgb),.25));border-color:var(--accent)}
 .btn-ai:disabled{opacity:.5;cursor:not-allowed}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cal-header{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px}
 .cal-day-label{font-size:10px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0;text-transform:uppercase;letter-spacing:.5px}
 .cal-cell{border-radius:7px;padding:5px;min-height:58px;background:var(--surface2);border:1px solid var(--border);transition:.15s;cursor:pointer;position:relative}
 .cal-cell:hover{border-color:var(--border2);background:var(--surface)}
-.cal-cell.today{border-color:rgba(77,171,247,.4);background:rgba(77,171,247,.04)}
+.cal-cell.today{border-color:rgba(var(--accent-rgb),.4);background:rgba(var(--accent-rgb),.04)}
 .cal-cell.empty{background:transparent;border-color:transparent;cursor:default}
 .cal-date{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px}
 .cal-cell.today .cal-date{color:var(--accent)}
@@ -762,10 +767,10 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .quiniela-picks{display:flex;gap:4px}
 .pick-btn{background:none;border:1px solid var(--border);color:var(--muted2);font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-display);transition:.15s}
 .pick-btn:hover{border-color:var(--border2);color:var(--text)}
-.pick-btn.sel-H{background:rgba(77,171,247,.15);border-color:var(--green);color:var(--green)}
+.pick-btn.sel-H{background:rgba(var(--accent-rgb),.15);border-color:var(--green);color:var(--green)}
 .pick-btn.sel-D{background:rgba(91,115,153,.15);border-color:var(--muted);color:var(--muted2)}
 .pick-btn.sel-A{background:rgba(255,128,102,.15);border-color:var(--red);color:var(--red)}
-.pick-btn.correct{background:rgba(77,171,247,.25);border-color:var(--green);color:var(--green)}
+.pick-btn.correct{background:rgba(var(--accent-rgb),.25);border-color:var(--green);color:var(--green)}
 .pick-btn.wrong{background:rgba(255,128,102,.15);border-color:var(--red);color:var(--red);text-decoration:line-through;opacity:.7}
 .ha-card{background:var(--surface2);border-radius:10px;padding:12px 14px;border:1px solid var(--border);text-align:center}
 .ha-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
@@ -780,15 +785,15 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .alert-rule-label{flex:1;font-size:12px;color:var(--text)}
 .alert-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;transition:.15s}
 .alert-remove:hover{color:var(--red)}
-.alert-hit{background:rgba(77,171,247,.06);border:1px solid rgba(77,171,247,.2);border-radius:9px;padding:10px 12px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer}
+.alert-hit{background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.2);border-radius:9px;padding:10px 12px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer}
 .alert-hit-title{font-weight:700;color:var(--accent);margin-bottom:3px}
-.ou-streak-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(33,50,73,.4);cursor:pointer}
+.ou-streak-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);cursor:pointer}
 .ou-streak-row:last-child{border-bottom:none}
 .ou-team{flex:1;font-size:12px;font-weight:600;color:var(--text)}
 .ou-count{font-family:var(--font-display);font-size:18px;font-weight:900}
 .ou-over{color:var(--green)}.ou-under{color:var(--amber)}
 .ou-label{font-size:10px;color:var(--muted)}
-.section-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;background:rgba(77,171,247,.1);color:var(--accent);border:1px solid rgba(77,171,247,.2)}
+.section-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;background:rgba(var(--accent-rgb),.1);color:var(--accent);border:1px solid rgba(var(--accent-rgb),.2)}
 
 
 /* v7 — PROXIMOS PARTIDOS */
@@ -817,7 +822,7 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .fixture-stat-away{display:flex;align-items:center;gap:8px}
 .fixture-stat-val{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--muted2);min-width:44px;text-align:center}
 .fixture-stat-val.winner{font-weight:900;font-size:16px}
-.fixture-stat-bar-wrap{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.fixture-stat-bar-wrap{flex:1;height:5px;background:rgba(var(--velo-rgb),.05);border-radius:3px;overflow:hidden}
 .fixture-stat-bar-wrap.home{direction:rtl}
 .fixture-stat-bar{height:100%;border-radius:3px;transition:width .4s ease}
 .home-bar{background:var(--blue)}.away-bar{background:var(--red)}
@@ -833,7 +838,7 @@ code{background:rgba(77,171,247,.08);color:var(--accent);padding:1px 6px;border-
 .fixture-view-btn:hover{border-color:var(--border2);color:var(--text)}
 .fixture-view-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
 .fixture-upload-zone{border:2px dashed var(--border);border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:.2s;margin-top:8px}
-.fixture-upload-zone:hover{border-color:var(--accent);background:rgba(77,171,247,.03)}
+.fixture-upload-zone:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.03)}
 .fixture-upload-zone label{cursor:pointer;color:var(--accent);font-size:13px;font-weight:700;display:block;margin-bottom:4px}
 .fixture-upload-zone p{font-size:11px;color:var(--muted)}
 .fixture-badge{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--bg);font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:9px;padding:0 4px;margin-left:4px;vertical-align:middle}
@@ -853,10 +858,10 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
 .fx-body{overflow:hidden;transition:max-height .35s ease,opacity .25s ease;max-height:4000px;opacity:1}
 .fx-body.closed{max-height:0!important;opacity:0;pointer-events:none}
 .fx-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-top:1px solid var(--border);cursor:pointer;padding:9px 16px;color:var(--muted2);font-size:11px;font-family:var(--font-body);font-weight:600;transition:.15s}
-.fx-toggle:hover{color:var(--text);background:rgba(255,255,255,.02)}
+.fx-toggle:hover{color:var(--text);background:rgba(var(--velo-rgb),.02)}
 .fx-toggle .fx-arr{transition:transform .25s ease;font-size:12px;color:var(--muted)}
 .fx-toggle.closed .fx-arr{transform:rotate(-90deg)}
-.fx-logo{width:52px;height:52px;border-radius:10px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border);flex-shrink:0}
+.fx-logo{width:52px;height:52px;border-radius:10px;background:rgba(var(--velo-rgb),.05);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border);flex-shrink:0}
 .fx-logo img{width:44px;height:44px;object-fit:contain}
 
 
@@ -1393,7 +1398,7 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
               <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Mínimo de partidos</div>
               <input type="number" id="alertN" value="3" min="2" max="20" class="filter-select" style="width:100%">
             </div>
-            <button onclick="addAlert()" style="background:rgba(77,171,247,.12);border:1px solid rgba(77,171,247,.3);color:var(--accent);font-family:var(--font-body);font-size:13px;font-weight:600;padding:9px;border-radius:9px;cursor:pointer;transition:.2s" onmouseover="this.style.background=\'rgba(77,171,247,.22)\'" onmouseout="this.style.background=\'rgba(77,171,247,.12)\'">
+            <button onclick="addAlert()" style="background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);font-family:var(--font-body);font-size:13px;font-weight:600;padding:9px;border-radius:9px;cursor:pointer;transition:.2s" onmouseover="this.style.background=\'rgba(var(--accent-rgb),.22)\'" onmouseout="this.style.background=\'rgba(var(--accent-rgb),.12)\'">
               + Agregar alerta
             </button>
           </div>
@@ -1476,10 +1481,10 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
                 <th style="background:var(--bg);color:var(--muted);padding:5px 8px;border-bottom:1px solid var(--border)">Requerida</th>
               </tr></thead>
               <tbody>
-                <tr style="border-bottom:1px solid rgba(33,50,73,.4)"><td style="padding:5px 8px;color:var(--accent);font-weight:700">HomeTeam</td><td style="padding:5px 8px;color:var(--muted2)">Equipo local</td><td style="padding:5px 8px;text-align:center;color:var(--green)">Si</td></tr>
-                <tr style="border-bottom:1px solid rgba(33,50,73,.4)"><td style="padding:5px 8px;color:var(--accent);font-weight:700">AwayTeam</td><td style="padding:5px 8px;color:var(--muted2)">Equipo visitante</td><td style="padding:5px 8px;text-align:center;color:var(--green)">Si</td></tr>
-                <tr style="border-bottom:1px solid rgba(33,50,73,.4)"><td style="padding:5px 8px;color:var(--text)">Date</td><td style="padding:5px 8px;color:var(--muted2)">Fecha (YYYY-MM-DD)</td><td style="padding:5px 8px;text-align:center;color:var(--muted)">No</td></tr>
-                <tr style="border-bottom:1px solid rgba(33,50,73,.4)"><td style="padding:5px 8px;color:var(--text)">League</td><td style="padding:5px 8px;color:var(--muted2)">Liga o torneo</td><td style="padding:5px 8px;text-align:center;color:var(--muted)">No</td></tr>
+                <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px;color:var(--accent);font-weight:700">HomeTeam</td><td style="padding:5px 8px;color:var(--muted2)">Equipo local</td><td style="padding:5px 8px;text-align:center;color:var(--green)">Si</td></tr>
+                <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px;color:var(--accent);font-weight:700">AwayTeam</td><td style="padding:5px 8px;color:var(--muted2)">Equipo visitante</td><td style="padding:5px 8px;text-align:center;color:var(--green)">Si</td></tr>
+                <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px;color:var(--text)">Date</td><td style="padding:5px 8px;color:var(--muted2)">Fecha (YYYY-MM-DD)</td><td style="padding:5px 8px;text-align:center;color:var(--muted)">No</td></tr>
+                <tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px;color:var(--text)">League</td><td style="padding:5px 8px;color:var(--muted2)">Liga o torneo</td><td style="padding:5px 8px;text-align:center;color:var(--muted)">No</td></tr>
                 <tr><td style="padding:5px 8px;color:var(--text)">Time</td><td style="padding:5px 8px;color:var(--muted2)">Hora del partido</td><td style="padding:5px 8px;text-align:center;color:var(--muted)">No</td></tr>
               </tbody>
             </table>
@@ -1551,6 +1556,10 @@ let RAW_MATCHES = [{"Date":"2025-08-15","LeagueName":"Premier League","HomeTeam"
 // ya filtrados por la temporada activa (STATE.season). Cambiar de temporada solo
 // tiene que reconstruir esta vista -- así todo el codigo existente que ya lee
 // MATCHES directamente (docenas de sitios) respeta el filtro sin tocarlo uno por uno.
+// Color del tema para las gráficas (un canvas no entiende var()).
+function colorTema(alfa, variable = '--accent-rgb') {
+  return `rgba(${getComputedStyle(document.documentElement).getPropertyValue(variable).trim()},${alfa})`;
+}
 let MATCHES = RAW_MATCHES.slice(); // valor inicial sin filtrar — STATE aún no existe en este punto del archivo; init() llama applySeasonFilter() ya con STATE listo.
 function applySeasonFilter() {
   const src = (STATE.season && STATE.season !== 'all')
@@ -1833,9 +1842,9 @@ function renderCharts(data, lg) {
 
   makeChart('chartResults','bar',
     {labels:shortLg, datasets:[
-      {label:'Local',data:hwArr,backgroundColor:'rgba(77,171,247,.75)',borderRadius:3,stack:'s'},
+      {label:'Local',data:hwArr,backgroundColor:colorTema(.75,'--green-rgb'),borderRadius:3,stack:'s'},
       {label:'Empate',data:drArr,backgroundColor:'rgba(91,115,153,.6)',borderRadius:3,stack:'s'},
-      {label:'Visitante',data:awArr,backgroundColor:'rgba(255,128,102,.75)',borderRadius:3,stack:'s'},
+      {label:'Visitante',data:awArr,backgroundColor:colorTema(.75,'--red-rgb'),borderRadius:3,stack:'s'},
     ]},
     {plugins:{legend:{display:false}},
      scales:{x:{...axisStyle(),stacked:true},y:{...yAxisStyle(),stacked:true}}}
@@ -1852,7 +1861,7 @@ function renderCharts(data, lg) {
   // Avg goals
   const avgG = leagues.map(l=>{ const d=filtered(l); return +((sum(d,'FTHG')+sum(d,'FTAG'))/d.length).toFixed(2); });
   makeChart('chartGoals','line',
-    {labels:shortLg, datasets:[{label:'Avg goles',data:avgG,borderColor:'#4dabf7',backgroundColor:'rgba(77,171,247,.08)',tension:.4,fill:true,pointBackgroundColor:'#4dabf7',pointRadius:4,pointHoverRadius:6}]},
+    {labels:shortLg, datasets:[{label:'Avg goles',data:avgG,borderColor:colorTema(1),backgroundColor:colorTema(.08),tension:.4,fill:true,pointBackgroundColor:colorTema(1),pointRadius:4,pointHoverRadius:6}]},
     {plugins:{legend:{display:false}},scales:{x:axisStyle(),y:{...yAxisStyle({min:1.5,max:4})}}}
   );
 
@@ -1861,8 +1870,8 @@ function renderCharts(data, lg) {
   const aShots = leagues.map(l=>+avg(filtered(l),'AS').toFixed(1));
   makeChart('chartShots','bar',
     {labels:shortLg, datasets:[
-      {label:'Local',data:hShots,backgroundColor:'rgba(77,171,247,.75)',borderRadius:4},
-      {label:'Visitante',data:aShots,backgroundColor:'rgba(255,128,102,.7)',borderRadius:4},
+      {label:'Local',data:hShots,backgroundColor:colorTema(.75,'--blue-rgb'),borderRadius:4},
+      {label:'Visitante',data:aShots,backgroundColor:colorTema(.7,'--red-rgb'),borderRadius:4},
     ]},
     {plugins:{legend:{display:false}},scales:{x:axisStyle(),y:yAxisStyle()}}
   );
@@ -2406,7 +2415,7 @@ function renderFixtureCardV8(fixture, idx) {
   const stA = getTeamStanding(fixture.away, fixture.league);
   // Badge de posición: solo el número, compacto, junto al nombre
   // Color especial para posiciones 1-3
-  const posColor = pos => pos===1?'#fbbf24':pos===2?'#94a3b8':pos===3?'#cd7c3a':'';
+  const posColor = pos => pos===1?'var(--oro)':pos===2?'var(--plata)':pos===3?'var(--bronce)':'';
   const posBg    = pos => pos===1?'rgba(251,191,36,.15)':pos===2?'rgba(148,163,184,.1)':pos===3?'rgba(205,124,58,.12)':'';
   const posTagH = stH
     ? `<span class="team-pos-tag"
@@ -2460,7 +2469,7 @@ function renderFixtureCardV8(fixture, idx) {
         <button onclick="event.stopPropagation();abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))" style="background:var(--accent);border:none;color:var(--bg);font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-body)">💲 Cuotas</button>
         ${fixture.time?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">🕐 ${fixture.time}</span>`:''}
         ${fixture.date?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">📅 ${fixture.date}</span>`:''}
-        ${fixture.manual?`<span title="Agregado a mano" style="font-size:11px;color:var(--accent);background:rgba(77,171,247,.1);padding:2px 8px;border-radius:8px">✍️ manual</span>
+        ${fixture.manual?`<span title="Agregado a mano" style="font-size:11px;color:var(--accent);background:rgba(var(--accent-rgb),.1);padding:2px 8px;border-radius:8px">✍️ manual</span>
         <button onclick="event.stopPropagation();openManualFixtureModal('${fixture.id}')" title="Editar este partido y sus cuotas" style="background:none;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:var(--font-body);transition:.15s" onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">✏️</button>
         <button onclick="event.stopPropagation();deleteManualFixture('${fixture.id}')" title="Quitar este partido manual" style="background:none;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:var(--font-body);transition:.15s" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">🗑️</button>`:''}
         <button id="fx-btn-${idx}" onclick="event.stopPropagation();toggleFxCard(${idx})"
@@ -2476,7 +2485,7 @@ function renderFixtureCardV8(fixture, idx) {
     <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center">
       <!-- Local -->
       <div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
-        <img id="badge-home-${idx}" src="${phH}" style="width:56px;height:56px;object-fit:contain;opacity:0;transition:opacity .4s;border-radius:8px;background:rgba(255,255,255,.04);padding:3px" loading="lazy" onerror="this.src='${phH}'">
+        <img id="badge-home-${idx}" src="${phH}" style="width:56px;height:56px;object-fit:contain;opacity:0;transition:opacity .4s;border-radius:8px;background:rgba(var(--velo-rgb),.04);padding:3px" loading="lazy" onerror="this.src='${phH}'">
         <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">
           ${posTagH}
           <div style="font-family:var(--font-display);font-size:18px;font-weight:900;color:var(--blue);line-height:1.2">${fixture.home}</div>
@@ -2491,7 +2500,7 @@ function renderFixtureCardV8(fixture, idx) {
       </div>
       <!-- Visitante -->
       <div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
-        <img id="badge-away-${idx}" src="${phA}" style="width:56px;height:56px;object-fit:contain;opacity:0;transition:opacity .4s;border-radius:8px;background:rgba(255,255,255,.04);padding:3px" loading="lazy" onerror="this.src='${phA}'">
+        <img id="badge-away-${idx}" src="${phA}" style="width:56px;height:56px;object-fit:contain;opacity:0;transition:opacity .4s;border-radius:8px;background:rgba(var(--velo-rgb),.04);padding:3px" loading="lazy" onerror="this.src='${phA}'">
         <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">
           <div style="font-family:var(--font-display);font-size:18px;font-weight:900;color:var(--red);line-height:1.2">${fixture.away}</div>
           ${posTagA}
@@ -3160,7 +3169,7 @@ function renderAnalysis() {
     probHtml = `<div class="chart-box" style="margin-bottom:14px">
       <div class="chart-box-header"><div class="chart-box-title">Estimación de probabilidades</div><div class="chart-box-sub">Basado en promedios de goles históricos (simplificado)</div></div>
       <div class="matchup-win-prob">
-        <div class="matchup-win-card" style="border-color:rgba(77,171,247,.3)">
+        <div class="matchup-win-card" style="border-color:rgba(var(--blue-rgb),.3)">
           <div class="matchup-win-label">${home} gana</div>
           <div class="matchup-win-val" style="color:var(--blue)">${rawHome.toFixed(0)}%</div>
         </div>
@@ -3201,7 +3210,13 @@ function renderAnalysis() {
 // a los gráficos para que se repinten con los colores nuevos.
 const FSPTema = (function () {
   const TEMAS = [
-    { id: 'azul', nombre: 'Azul', desc: 'El tema de la app' }
+    { id: 'azul',       nombre: 'Azul',                desc: 'Oscuro, el de siempre' },
+    { id: 'rojo',       nombre: 'Rojo y negro',        desc: 'Oscuro, cabecera roja' },
+    { id: 'rojoblanco', nombre: 'Blanco y rojo',       desc: 'Claro, cabecera negra' },
+    { id: 'azulblanco', nombre: 'Azul y blanco',       desc: 'Claro, cabecera azul' },
+    { id: 'dorado',     nombre: 'Negro y dorado',      desc: 'Oscuro y elegante' },
+    { id: 'neon',       nombre: 'Morado y verde neón', desc: 'El más llamativo' },
+    { id: 'naranja',    nombre: 'Carbón y naranja',    desc: 'Oscuro, cabecera naranja' }
   ];
   const CLAVE = 'fsp_tema';
   const POR_DEFECTO = 'azul';
@@ -3248,6 +3263,7 @@ const FSPTema = (function () {
     document.documentElement.setAttribute('data-theme', tema);
     try { localStorage.setItem(CLAVE, tema); } catch (e) {}
     aplicarDefectosChart();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', leerToken('--bg'));
     if (repintar !== false && STATE.page === 'dashboard') renderAll();
   }
 
@@ -3258,7 +3274,13 @@ const FSPTema = (function () {
 })();
 
 const THEME_SWATCH_BG = {
-  azul: 'linear-gradient(135deg,#4dabf7,#0a101c)'
+  azul: 'linear-gradient(135deg,#4dabf7 50%,#0a101c 50%)',
+  rojo: 'linear-gradient(135deg,#d7141f 50%,#0b0b0d 50%)',
+  rojoblanco: 'linear-gradient(135deg,#c30f27 50%,#ffffff 50%)',
+  azulblanco: 'linear-gradient(135deg,#1050c8 50%,#ffffff 50%)',
+  dorado: 'linear-gradient(135deg,#f5bd3b 50%,#0c0b09 50%)',
+  neon: 'linear-gradient(135deg,#c6ff3d 50%,#4c1fc0 50%)',
+  naranja: 'linear-gradient(135deg,#ff8a2a 50%,#101214 50%)',
 };
 function openThemePicker() {
   const actual = FSPTema.actual();
@@ -3530,7 +3552,7 @@ const lg = STATE.league;
     const mJson = JSON.stringify(m).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/'/g,'\\u0027');
     return `<tr onclick='showMatchModal(${mJson})' style="cursor:pointer"
         title="Ver estadísticas completas"
-        onmouseover="this.style.background='rgba(77,171,247,.06)'"
+        onmouseover="this.style.background='rgba(var(--accent-rgb),.06)'"
         onmouseout="this.style.background=''">
       <td>${m.Date}</td>
       <td><span class="cond-badge cond-${isH?'H':'A'}">${isH?'LOCAL':'VISITA'}</span></td>
@@ -3597,8 +3619,8 @@ const lg = STATE.league;
   CHARTS['teamGoalsChart'] = new Chart(document.getElementById('teamGoalsChart'),{
     type:'line',
     data:{labels:dates,datasets:[
-      {label:'A favor',data:gforArr,borderColor:'#4dabf7',backgroundColor:'rgba(77,171,247,.08)',tension:.3,fill:true,pointRadius:2,pointHoverRadius:5},
-      {label:'En contra',data:gagArr,borderColor:'#ff8066',backgroundColor:'rgba(255,128,102,.06)',tension:.3,fill:true,pointRadius:2,pointHoverRadius:5},
+      {label:'A favor',data:gforArr,borderColor:colorTema(1),backgroundColor:colorTema(.08),tension:.3,fill:true,pointRadius:2,pointHoverRadius:5},
+      {label:'En contra',data:gagArr,borderColor:'#ff8066',backgroundColor:colorTema(.06,'--red-rgb'),tension:.3,fill:true,pointRadius:2,pointHoverRadius:5},
     ]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{color:gc.text,font:{size:10},boxWidth:10}}},
       scales:{x:{...axisStyle(),ticks:{...axisStyle().ticks,maxTicksLimit:10}},y:{...yAxisStyle(),min:0}}}
@@ -3609,7 +3631,7 @@ const lg = STATE.league;
   CHARTS['teamResultsChart'] = new Chart(document.getElementById('teamResultsChart'),{
     type:'doughnut',
     data:{labels:['V Local','E Local','D Local','V Visita','E Visita','D Visita'],
-          datasets:[{data:[hw2,hd2,hl2,aw2,ad2,al2],backgroundColor:['rgba(77,171,247,.8)','rgba(91,115,153,.6)','rgba(255,128,102,.8)','rgba(77,171,247,.4)','rgba(91,115,153,.3)','rgba(255,128,102,.4)'],hoverOffset:4}]},
+          datasets:[{data:[hw2,hd2,hl2,aw2,ad2,al2],backgroundColor:[colorTema(.8,'--green-rgb'),'rgba(91,115,153,.6)',colorTema(.8,'--red-rgb'),colorTema(.4,'--green-rgb'),'rgba(91,115,153,.3)',colorTema(.4,'--red-rgb')],hoverOffset:4}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:gc.text,font:{size:10},boxWidth:10,padding:6}}}}
   });
 
@@ -3617,7 +3639,7 @@ const lg = STATE.league;
   CHARTS['teamBttsChart'] = new Chart(document.getElementById('teamBttsChart'),{
     type:'bar',
     data:{labels:['BTTS','Over 2.5','Portería 0'],
-          datasets:[{label:'Sí',data:[btts,ov25,cs],backgroundColor:'rgba(77,171,247,.7)',borderRadius:4,stack:'s'},{label:'No',data:[nb,no,nc],backgroundColor:'rgba(33,50,73,.8)',borderRadius:4,stack:'s'}]},
+          datasets:[{label:'Sí',data:[btts,ov25,cs],backgroundColor:colorTema(.7),borderRadius:4,stack:'s'},{label:'No',data:[nb,no,nc],backgroundColor:gc.grid,borderRadius:4,stack:'s'}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{color:gc.text,font:{size:10},boxWidth:10}}},scales:{x:{...axisStyle(),stacked:true},y:{...yAxisStyle(),stacked:true}}}
   });
   // Inject form strip and fav button into section title area
@@ -3683,12 +3705,12 @@ function renderTrends() {
   document.getElementById('trendSub').textContent = `${metricLabels[metric]} — ${lg||'Todas las ligas'} — ${buckets.length} semanas`;
 
   killCharts('chartTrend');
-  const grd='rgba(255,255,255,0.04)', tc='#475569';
+  const grd=gc.grid, tc=gc.text;
   CHARTS['chartTrend'] = new Chart(document.getElementById('chartTrend'), {
     type: 'line',
     data: { labels, datasets: [{
       label: metricLabels[metric], data: values,
-      borderColor: '#4dabf7', backgroundColor: 'rgba(77,171,247,.08)',
+      borderColor: colorTema(1), backgroundColor: colorTema(.08),
       tension: .4, fill: true, pointRadius: 2, pointHoverRadius: 5
     }]},
     options: {
@@ -3769,7 +3791,7 @@ function renderStreaks(lg) {
   el.innerHTML = streaks.map((s, i) => {
     const label = s.type === 'W' ? 'victorias' : s.type === 'D' ? 'empates' : 'derrotas';
     const color = s.type === 'W' ? 'var(--green)' : s.type === 'D' ? 'var(--muted2)' : 'var(--red)';
-    return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(33,50,73,.4);cursor:pointer" onclick="selectTeam('${s.t.replace(/'/g,"\\'")}')">
+    return `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="selectTeam('${s.t.replace(/'/g,"\\'")}')">
       <span style="font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--muted);width:24px;text-align:center">${i+1}</span>
       <span style="flex:1;font-size:13px;font-weight:600;color:var(--text)">${s.t}</span>
       <span style="font-family:var(--font-display);font-size:18px;font-weight:900;color:${color}">${s.count}</span>
@@ -4383,7 +4405,7 @@ function renderHomeAway() {
     const pct3 = (v/n*100).toFixed(1);
     const color = htftColors[k];
     const isGood = ['H-H','D-D','A-A'].includes(k);
-    return `<div class="htft-cell" style="${isGood?'border-color:rgba(77,171,247,.2)':''}">
+    return `<div class="htft-cell" style="${isGood?'border-color:rgba(var(--accent-rgb),.2)':''}">
       <div class="htft-scenario" style="color:${color};font-weight:600">${htftLabels[k]}</div>
       <div class="htft-pct" style="color:${color}">${pct3}%</div>
       <div class="htft-count">${v} partidos</div>
@@ -4435,10 +4457,10 @@ function renderHomeAway() {
     const vals   = lgComp.map(x => +x.hw2.toFixed(1));
     CHARTS['haLeagueChart'] = new Chart(c, {
       type:'bar',
-      data:{ labels, datasets:[{ data:vals, backgroundColor: vals.map(v=>v>45?'rgba(77,171,247,.7)':v>38?'rgba(255,201,77,.7)':'rgba(255,128,102,.7)'), borderRadius:4 }]},
+      data:{ labels, datasets:[{ data:vals, backgroundColor: vals.map(v=>v>45?colorTema(.7):v>38?'rgba(255,201,77,.7)':colorTema(.7,'--red-rgb')), borderRadius:4 }]},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-        scales:{x:{ticks:{color:'#475569',font:{size:10},maxRotation:45},grid:{color:'rgba(255,255,255,.04)'},border:{color:'transparent'}},
-                y:{min:20,max:70,ticks:{color:'#475569',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'},border:{color:'transparent'}}}}
+        scales:{x:{ticks:{color:gc.text,font:{size:10},maxRotation:45},grid:{color:gc.grid},border:{color:'transparent'}},
+                y:{min:20,max:70,ticks:{color:gc.text,callback:v=>v+'%'},grid:{color:gc.grid},border:{color:'transparent'}}}}
     });
   });
 }
@@ -5711,7 +5733,7 @@ function estadoCuota(j) {
     if (p.prob) partes.push(p.flojo ? '<span style="color:var(--amber)">⚠️ Un equipo casi nunca la cumple</span>' : veredicto(actual, p.prob, p.modelo != null && p.modelo - 1 / actual > 0.15));
     if (mia && info) {
       if (info.antes) partes.push(Math.abs(mia - info.antes) < 0.005 ? '= sigue igual'
-        : mia > info.antes ? `<span style="color:var(--accent)">▲ subió desde ${info.antes.toFixed(2)}</span>` : `<span style="color:var(--red)">▼ bajó desde ${info.antes.toFixed(2)}</span>`);
+        : mia > info.antes ? `<span style="color:var(--green)">▲ subió desde ${info.antes.toFixed(2)}</span>` : `<span style="color:var(--red)">▼ bajó desde ${info.antes.toFixed(2)}</span>`);
       const horas = (Date.now() - info.ts) / 3600e3;
       partes.push(`<span style="color:var(--muted)">puesta ${new Date(info.ts).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}${horas > 12 ? ' · revísala' : ''}</span>`);
     } else if (!mia) partes.push('<span style="color:var(--muted)">automática</span>');
@@ -5727,7 +5749,7 @@ function notaCuota(j, nombre) {
   if (mia) {
     const juicio = !p.prob ? '' : p.flojo ? '⚠️' : mia * p.prob > 1 ? '✅' : '❌';
     const cambio = !info?.antes || Math.abs(mia - info.antes) < 0.005 ? ''
-      : mia > info.antes ? ' <span style="color:var(--accent)">▲</span>' : ' <span style="color:var(--red)">▼</span>';
+      : mia > info.antes ? ' <span style="color:var(--green)">▲</span>' : ' <span style="color:var(--red)">▼</span>';
     return `${nombre} ${juicio}${cambio}`;
   }
   return p.prob ? `${nombre}<br>mín ${(1 / p.prob).toFixed(2)}` : nombre;
@@ -5949,7 +5971,7 @@ function veredicto(cuota, prob, raro) {
   if (cuota < MIN_COMBO_ODDS) return `<span style="color:var(--muted)">Menor a ${MIN_COMBO_ODDS.toFixed(2)}</span>`;
   if (raro) return `<span style="color:var(--accent3)">⚠️ La casa lo ve en ${Math.round(100 / cuota)}%: desconfía</span>`;
   return cuota * prob > 1
-    ? '<span style="color:var(--accent)">✅ Conviene</span>'
+    ? '<span style="color:var(--green)">✅ Conviene</span>'
     : `<span style="color:var(--red)">❌ Paga poco (mínimo ${(1 / prob).toFixed(2)})</span>`;
 }
 
@@ -7416,7 +7438,7 @@ function tablaResumen(titulo, lista, grupo) {
   if (!grupos.size) return '';
   return tituloSeccion(titulo) + tablaStats(['Ganadas', 'Acierto', 'Neto'], [...grupos].sort((a, b) => b[1].length - a[1].length).map(([k, l]) => {
     const r = resumenDinero(l);
-    return [escaparHtml(k), `${r.g} de ${r.g + r.p}`, Math.round(100 * r.g / (r.g + r.p)) + '%', `<b style="color:${r.neto < 0 ? 'var(--red)' : 'var(--accent)'}">${pesos(r.neto)}</b>`];
+    return [escaparHtml(k), `${r.g} de ${r.g + r.p}`, Math.round(100 * r.g / (r.g + r.p)) + '%', `<b style="color:${r.neto < 0 ? 'var(--red)' : 'var(--green)'}">${pesos(r.neto)}</b>`];
   }));
 }
 
@@ -7431,7 +7453,7 @@ function renderComboHistory() {
       <span style="font-family:var(--font-mono);font-weight:800;font-size:13px;color:var(--accent)">${c.hasRealOdds === false ? '≈' : '@'}${(+c.comboOdds).toFixed(2)}</span>
     </div>
     ${c.legs.map(l => `<div style="font-size:10.5px;color:var(--muted2)">• ${escaparHtml(l.home + (l.away ? ' vs ' + l.away : '') + ' — ' + l.pick)}${l.odds ? ' @' + (+l.odds).toFixed(2) : ''}</div>`).join('')}
-    <div style="font-size:12px;color:var(--text);margin-top:6px">${c.monto ? `Apostado ${pesos(c.monto)} · ${c.status === 'won' ? `<b style="color:var(--accent)">ganaste ${pesos(resultadoDe(c))}</b>` : c.status === 'lost' ? `<b style="color:var(--red)">perdiste ${pesos(c.monto)}</b>` : c.status === 'void' ? 'anulada, se devuelve' : `si gana recibes ${pesos(c.monto * c.comboOdds)}`}` : '<span style="color:var(--muted)">Sin monto anotado</span>'}</div>
+    <div style="font-size:12px;color:var(--text);margin-top:6px">${c.monto ? `Apostado ${pesos(c.monto)} · ${c.status === 'won' ? `<b style="color:var(--green)">ganaste ${pesos(resultadoDe(c))}</b>` : c.status === 'lost' ? `<b style="color:var(--red)">perdiste ${pesos(c.monto)}</b>` : c.status === 'void' ? 'anulada, se devuelve' : `si gana recibes ${pesos(c.monto * c.comboOdds)}`}` : '<span style="color:var(--muted)">Sin monto anotado</span>'}</div>
     <div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       ${c.status === 'pending' ? `
         <button class="combo-btn-primary" style="flex:1" onclick="resolveCombo('${c.id}','won')">🟢 Se cumplió</button>
@@ -7449,9 +7471,9 @@ function renderComboHistory() {
       ${r.g + r.p ? `<span style="font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--accent)">${Math.round(100 * r.g / (r.g + r.p))}% acierto (${r.g}/${r.g + r.p})</span>` : ''}
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
-      ${cifra('Ganancias', pesos(r.ganado), 'var(--accent)')}
+      ${cifra('Ganancias', pesos(r.ganado), 'var(--green)')}
       ${cifra('Pérdidas', pesos(r.perdido), 'var(--red)')}
-      ${cifra('Balance', pesos(r.neto), r.neto < 0 ? 'var(--red)' : 'var(--accent)')}
+      ${cifra('Balance', pesos(r.neto), r.neto < 0 ? 'var(--red)' : 'var(--green)')}
       ${cifra('Apostado y cerrado', pesos(r.apostado), 'var(--text)')}
       ${cifra('En juego', pesos(r.pendiente), 'var(--amber)')}
     </div>
@@ -7586,7 +7608,7 @@ function renderGlobalTop5() {
     const top3 = TOP_DATA[cat.key].rows.map((x,i) => {
       const stHome = getTeamStanding(x.home, x.league);
       const stAway = getTeamStanding(x.away, x.league);
-      const posClr = p => p===1?'#fbbf24':p===2?'#94a3b8':p===3?'#cd7c3a':p<=6?'var(--accent)':p<=10?'var(--blue)':'var(--muted2)';
+      const posClr = p => p===1?'var(--oro)':p===2?'var(--plata)':p===3?'var(--bronce)':p<=6?'var(--accent)':p<=10?'var(--blue)':'var(--muted2)';
       const posBadge = (st,name) => !st ? '' :
         `<span style="display:inline-flex;align-items:center;background:var(--surface2);border:1px solid ${posClr(st.pos)};color:${posClr(st.pos)};font-family:var(--font-display);font-size:11px;font-weight:900;padding:1px 5px;border-radius:5px;flex-shrink:0;line-height:1.5" title="${name} · #${st.pos}/${st.total} · ${st.pts}pts">#${st.pos}</span>`;
       const ph = n => badgePlaceholder(n);
@@ -7664,9 +7686,9 @@ function renderGlobalTop5() {
         <div class="chart-box-sub">Desliza cada lista y toca un partido · ${fixtures.length} partido${fixtures.length!==1?'s':''} analizados</div>
       </div>
       <button onclick="exportTopStatsExcel()"
-        style="display:inline-flex;align-items:center;gap:6px;background:rgba(77,171,247,.1);border:1px solid rgba(77,171,247,.3);color:var(--accent);padding:7px 14px;border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:12px;font-weight:700;white-space:nowrap;transition:.2s"
-        onmouseover="this.style.background='rgba(77,171,247,.2)'"
-        onmouseout="this.style.background='rgba(77,171,247,.1)'"
+        style="display:inline-flex;align-items:center;gap:6px;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent);padding:7px 14px;border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:12px;font-weight:700;white-space:nowrap;transition:.2s"
+        onmouseover="this.style.background='rgba(var(--accent-rgb),.2)'"
+        onmouseout="this.style.background='rgba(var(--accent-rgb),.1)'"
         title="Descargar Top estadísticas en Excel">
         📥 Descargar Excel
       </button>
@@ -8246,7 +8268,7 @@ function renderAdminUserList(users) {
           <span style="font-size:10px;font-weight:700;color:${statusColor[u.status]}">${statusLabel[u.status]}</span>
         </div>
         ${u.id!==me ? `<div style="display:flex;flex-direction:column;gap:3px">
-          ${u.status==='pending'  ? `<button onclick="setUserStatus('${u.id}','approved')" style="background:rgba(77,171,247,.15);border:1px solid rgba(77,171,247,.4);color:var(--green);padding:3px 8px;border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--font-body)">✅ Aprobar</button>` : ''}
+          ${u.status==='pending'  ? `<button onclick="setUserStatus('${u.id}','approved')" style="background:rgba(var(--accent-rgb),.15);border:1px solid rgba(var(--accent-rgb),.4);color:var(--green);padding:3px 8px;border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--font-body)">✅ Aprobar</button>` : ''}
           ${u.status==='pending'  ? `<button onclick="setUserStatus('${u.id}','rejected')" style="background:rgba(255,128,102,.1);border:1px solid rgba(255,128,102,.3);color:var(--red);padding:3px 8px;border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--font-body)">❌ Rechazar</button>` : ''}
           ${u.status==='approved' ? `<button onclick="setUserStatus('${u.id}','rejected')" style="background:none;border:1px solid var(--border);color:var(--muted);padding:3px 8px;border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--font-body)">Revocar</button>` : ''}
           ${u.status==='rejected' ? `<button onclick="setUserStatus('${u.id}','approved')" style="background:none;border:1px solid var(--border);color:var(--muted);padding:3px 8px;border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--font-body)">Reactivar</button>` : ''}
@@ -8687,7 +8709,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <hr class="auth-divider">
     <hr class="auth-divider">
     <span class="auth-link" onclick="AUTH._showOverlay('register')">¿No tienes cuenta? Solicitar acceso →</span>
-    <div style="margin-top:10px;padding:10px;background:rgba(77,171,247,.06);border:1px solid rgba(77,171,247,.15);border-radius:8px;font-size:11px;color:var(--muted);text-align:center;line-height:1.7">
+    <div style="margin-top:10px;padding:10px;background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.15);border-radius:8px;font-size:11px;color:var(--muted);text-align:center;line-height:1.7">
       Credenciales por defecto: <strong style="color:var(--accent)">admin</strong> / <strong style="color:var(--accent)">admin123</strong><br>
       <span class="auth-link" style="font-size:11px;margin-top:4px;display:inline-block" onclick="resetLocalAdmin()">
         ¿Problema al ingresar? → Resetear admin
