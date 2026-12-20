@@ -2,11 +2,11 @@
   "appId": "com.seanbaace.footballstats",
   "appName": "Football Stats Pro",
   "webDir": "www",
-  "backgroundColor": "#0a1410",
+  "backgroundColor": "#0a101c",
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 600,
-      "backgroundColor": "#0a1410",
+      "backgroundColor": "#0a101c",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false,
@@ -15,7 +15,7 @@
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0a1410",
+      "backgroundColor": "#0a101c",
       "overlaysWebView": false
     }
   }
