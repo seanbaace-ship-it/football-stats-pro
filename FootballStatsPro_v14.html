@@ -1492,6 +1492,7 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
         <div class="guide-sub">Descarga los próximos partidos de todas las ligas configuradas — el mismo proceso automático que ya actualiza el histórico a diario.</div>
         <button class="btn-ai" id="fdcoFixturesBtn" onclick="loadFixturesFromMirror()" style="margin-top:10px">🌐 Actualizar próximos partidos</button>
         <div id="fdcoFixturesStatus" style="margin-top:10px;font-size:12px;line-height:1.7"></div>
+        <div id="avisoManuales" style="font-size:12px;line-height:1.7"></div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
           <div style="font-size:11px;color:var(--muted);margin-bottom:8px">¿La fuente automática no trae un partido, o está caída? Agrégalo tú mismo buscando liga y equipos, con tus propias cuotas.</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -2502,9 +2503,10 @@ function renderFixtureCardV8(fixture, idx) {
 <div class="fixture-card" id="fixture-card-${idx}">
   <!-- ── HEADER: Liga + hora ────────────────────────────── -->
   <div class="fixture-card-header fixture-card-clickable" onclick="toggleFxCard(${idx})" style="cursor:pointer">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <span class="fixture-league" style="margin:0">${fixture.league||'Sin liga'}</span>
-      <div style="display:flex;gap:6px;align-items:center">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">
+        <button onclick="event.stopPropagation();abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))" style="background:var(--accent);border:none;color:var(--bg);font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-body)">💲 Cuotas</button>
         ${fixture.time?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">🕐 ${fixture.time}</span>`:''}
         ${fixture.date?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">📅 ${fixture.date}</span>`:''}
         ${fixture.manual?`<span title="Agregado a mano" style="font-size:11px;color:var(--accent);background:rgba(126,217,87,.1);padding:2px 8px;border-radius:8px">✍️ manual</span>
@@ -5192,7 +5194,32 @@ function clearFixtures() {
   showToast('Fixtures eliminados');
 }
 
+// Explica por qué el total no es igual a los descargados.
+function pintarManuales() {
+  const el = document.getElementById('avisoManuales');
+  if (!el) return;
+  const n = STATE.manualFixtures.length, total = STATE.fixtures.length;
+  el.innerHTML = n ? `<div style="color:var(--amber)">+ ${n} agregado${n === 1 ? '' : 's'} a mano en este aparato · total en la app: ${total}</div>
+    <button class="combo-btn-secondary" style="margin-top:4px" onclick="verManuales()">Ver cuáles son</button>` : '';
+}
+
+function verManuales() {
+  const lista = STATE.manualFixtures;
+  if (!lista.length) { closeModal(); return; }
+  document.getElementById('matchModalBox').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">Partidos agregados a mano (${lista.length})</div>
+    <div style="font-size:11px;color:var(--muted2);margin:4px 0 8px">Están guardados solo en este aparato y no se actualizan solos. Quita los que no quieras.</div>
+    ${lista.map(f => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding:9px 0">
+      <div style="flex:1;min-width:0"><div style="font-size:13px;color:var(--text)">${escaparHtml(f.home)} vs ${escaparHtml(f.away)}</div>
+        <div style="font-size:10px;color:var(--muted)">${escaparHtml(f.date || '')} ${escaparHtml(f.time || '')} · ${escaparHtml(f.league || '')}</div></div>
+      <button class="combo-btn-secondary" aria-label="Quitar" onclick="if(confirm('¿Quitar este partido?')){deleteManualFixture('${String(f.id).replace(/[^\w-]/g, '')}');verManuales()}">🗑️</button>
+    </div>`).join('')}`;
+  document.getElementById('matchModal').style.display = 'flex';
+}
+
 function updateFixtureBadge() {
+  pintarManuales();
   const badge = document.getElementById('fixtureBadge');
   if (badge) {
     badge.textContent = STATE.fixtures.length ? STATE.fixtures.length : '';
