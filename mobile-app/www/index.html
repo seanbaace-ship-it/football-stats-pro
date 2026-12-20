@@ -6385,7 +6385,7 @@ function abrirAnalisis(i, volver) {
     return `<details style="border-top:1px solid var(--border);padding:7px 0">
       <summary style="cursor:pointer;font-size:12px;color:var(--text)">${p.label} · <b style="color:var(--accent)">${Math.round(p.prob * 100)}%</b> · <span style="color:var(--muted2)">${cuota}</span>${avisos.length ? ` <span style="color:var(--amber)">⚠️${avisos.length}</span>` : ''}</summary>
       <div style="font-size:11px;color:var(--muted2);line-height:1.5;margin-top:4px">${porQue({ f, pick: p })}</div>
-      <button class="combo-btn-secondary" style="margin-top:6px" onclick="apostarOpcion(${i},${j})">🧾 Anotar apuesta</button>
+      <button class="combo-btn-secondary" style="margin-top:6px" onclick="apostarOpcion(${i},${j})">${EN_ARMADO ? '➕ Agregar a mi apuesta' : '🧾 Anotar apuesta'}</button>
     </details>`;
   }).join('');
 
@@ -6394,6 +6394,8 @@ function abrirAnalisis(i, volver) {
     <div style="font-size:11px;color:var(--muted)">${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
     <div style="font-size:18px;font-weight:900;color:var(--text);margin:4px 0">${f.home} vs ${f.away}</div>
     ${volver != null ? `<button class="combo-btn-secondary" style="margin-top:6px" onclick="openComboDetail(${volver})">← Volver a la combinada</button>` : ''}
+    ${EN_ARMADO ? `<div style="border:1px solid var(--accent);border-radius:8px;padding:10px;margin-top:10px;font-size:12px;color:var(--text)">Estás armando una apuesta (${EN_ARMADO.legs.length} ${EN_ARMADO.legs.length === 1 ? 'selección' : 'selecciones'}). Baja a "Opciones de este partido", toca una y dale Agregar.
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="combo-btn-secondary" onclick="nuevaApuesta()">Ver mi apuesta</button><button class="combo-btn-secondary" onclick="elegirPartido()">Cambiar de partido</button></div></div>` : ''}
     ${tituloSeccion('Total por partido (promedio)')}
     ${tablaStats([`${f.home} en casa`, `${f.away} fuera`, 'Cruces', 'Liga'], totales)}
     <div style="font-size:10px;color:var(--muted);margin-top:4px">Esta temporada: ${d.local.length} partidos en casa, ${d.visita.length} fuera. Cruces: ${d.cruces.length ? d.cruces.map(m => m.Date).join(' y ') : 'no hay en el historial'}.</div>
@@ -6780,7 +6782,8 @@ function saveComboFromDetail(idx) {
   const c = COMBO_CARD_DATA[idx];
   if (!c) return;
   const estimada = !c.hasRealOdds;
-  formularioApuesta({ legs: c.legs, sig: c.sig, comboOdds: c.comboOdds, estimada }, estimada ? '💾 Guardar · la cuota es estimada, pon la real' : '💾 Guardar combinada');
+  const legs = c.legs.map((l, i) => ({ ...l, pide: l.minima, prob: c.detalle[i]?.pick.prob }));
+  formularioApuesta({ legs, sig: c.sig, comboOdds: c.comboOdds, estimada });
 }
 
 // ── Seguimiento de combinadas guardadas ──────────────────────
@@ -6901,51 +6904,215 @@ const numeroDe = v => { const n = parseFloat(String(v).replace(',', '.')); retur
 // "10.000" y "10000" son diez mil.
 const montoDe = v => Number(String(v).replace(/\D/g, '')) || 0;
 
-let BORRADOR = null; // lo que se está anotando o editando
+let BORRADOR = null; // lo que está abierto en el formulario
+// Apuesta que se está armando con varios partidos. Se conserva al cerrar la app.
+let EN_ARMADO = leerArmado();
+function leerArmado() {
+  try {
+    const a = JSON.parse(localStorage.getItem('fsp_armado') || 'null');
+    return a && Array.isArray(a.legs) ? a : null;
+  } catch { return null; }
+}
+function guardarArmado() {
+  if (EN_ARMADO) localStorage.setItem('fsp_armado', JSON.stringify(EN_ARMADO));
+  else localStorage.removeItem('fsp_armado');
+  pintarBarraArmado();
+}
+function pintarBarraArmado() {
+  let el = document.getElementById('barraArmado');
+  const n = EN_ARMADO?.legs.length;
+  if (!n) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'barraArmado';
+    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:450;display:flex;gap:8px;justify-content:center';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<button onclick="nuevaApuesta()" style="background:var(--accent);color:var(--bg);border:none;border-radius:10px;padding:12px 18px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)">🧾 Tu apuesta: ${n} ${n === 1 ? 'selección' : 'selecciones'} · Ver y guardar</button>
+    <button onclick="descartarArmado()" aria-label="Descartar" style="background:var(--surface);color:var(--muted2);border:1px solid var(--border2);border-radius:10px;padding:0 14px;cursor:pointer">✕</button>`;
+}
+setTimeout(pintarBarraArmado);
+function descartarArmado() {
+  if (!confirm('¿Descartar la apuesta que estás armando?')) return;
+  EN_ARMADO = null;
+  guardarArmado();
+}
+
+// Cuota de la combinada: solo se calcula si todas las selecciones tienen la suya.
+const cuotaTotal = legs => (legs.length && legs.every(l => l.odds > 1) ? legs.reduce((a, l) => a * l.odds, 1) : null);
+const textoCuota = v => (v ? (+v).toFixed(2) : '');
+const campoDe = id => document.getElementById(id);
 
 function vistaPrevia() {
-  const monto = montoDe(document.getElementById('apMonto')?.value), cuota = numeroDe(document.getElementById('apCuota')?.value);
-  const el = document.getElementById('apVista');
+  const monto = montoDe(campoDe('apMonto')?.value), cuota = numeroDe(campoDe('apCuota')?.value);
+  const el = campoDe('apVista');
   if (el) el.innerHTML = monto && cuota > 1 ? `Si gana recibes <b style="color:var(--accent)">${pesos(monto * cuota)}</b> (ganancia ${pesos(monto * (cuota - 1))}). Si pierde, −${pesos(monto)}.` : '';
 }
 
-// registro: { legs, comboOdds, casa, monto, status } — con id se edita.
-function formularioApuesta(registro, titulo) {
-  BORRADOR = registro;
+// Pasa lo escrito en el formulario a BORRADOR.
+function leerFormulario() {
+  const r = BORRADOR;
+  if (!r || !campoDe('apCasa')) return;
+  r.casa = campoDe('apCasa').value;
+  r.monto = montoDe(campoDe('apMonto').value);
+  r.status = campoDe('apEstado').value;
+  if (r === EN_ARMADO) guardarArmado();
+}
+// Al escribir la cuota de una selección se recalcula la total.
+function cambioCuotaLeg(i, valor) {
+  BORRADOR.legs[i].odds = numeroDe(valor) > 1 ? numeroDe(valor) : null;
+  recalcularTotal();
+}
+function recalcularTotal() {
+  const r = BORRADOR;
+  const manual = campoDe('apPartido') && (campoDe('apPartido').value || campoDe('apPick').value || campoDe('apCuotaSel').value);
+  const total = cuotaTotal(manual ? r.legs.concat({ odds: numeroDe(campoDe('apCuotaSel').value) }) : r.legs);
+  if (total) {
+    r.comboOdds = total;
+    r.estimada = false;
+    campoDe('apCuota').value = textoCuota(total);
+  }
+  leerFormulario();
+  vistaPrevia();
+}
+function cambioTotal(valor) {
+  BORRADOR.comboOdds = numeroDe(valor) || null;
+  BORRADOR.estimada = false;
+  leerFormulario();
+  vistaPrevia();
+}
+// Cambiaron las selecciones: la total anterior ya no sirve.
+function cambiaronSelecciones(r) {
+  r.comboOdds = cuotaTotal(r.legs);
+  r.estimada = false;
+  delete r.sig;
+}
+
+// Agrega lo escrito a mano. false = está a medias.
+function tomarManual() {
+  if (!campoDe('apPartido')) return true;
+  const partido = campoDe('apPartido').value.trim(), pick = campoDe('apPick').value.trim();
+  if (!partido && !pick) return true;
+  if (!partido || !pick) { showToast('Escribe el partido y qué apostaste'); return false; }
+  const [home, ...resto] = partido.split(/\s+vs\.?\s+/i);
+  const odds = numeroDe(campoDe('apCuotaSel').value);
+  BORRADOR.legs.push({ home, away: resto.join(' vs '), league: '', date: '', pick, odds: odds > 1 ? odds : null });
+  BORRADOR.manual = false;
+  delete BORRADOR.sig;
+  campoDe('apPartido').value = campoDe('apPick').value = '';
+  return true;
+}
+
+// r: { legs, comboOdds, casa, monto, status } — con id se está editando una guardada.
+function formularioApuesta(r) {
+  BORRADOR = r;
   const campo = 'width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px;font-size:13px;margin-top:3px;box-sizing:border-box';
   const etiqueta = (t, html) => `<label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">${t}${html}</label>`;
-  const libre = !registro.legs; // apuesta escrita a mano
-  const casa = registro.casa || (MIS_CASAS.includes(MI_CASA) ? MI_CASA : MIS_CASAS[0]);
-  document.getElementById('matchModalBox').innerHTML = `
+  const casa = r.casa || (MIS_CASAS.includes(MI_CASA) ? MI_CASA : MIS_CASAS[0]);
+  const editando = !!r.id;
+  const n = r.legs.length;
+  const escribir = !editando && (!n || r.manual);
+
+  const selecciones = r.legs.map((l, i) => `<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-top:8px;display:flex;gap:8px;align-items:center">
+      <div style="flex:1;min-width:0;font-size:12px;color:var(--text)">${escaparHtml(l.home + (l.away ? ' vs ' + l.away : ''))}<div style="font-size:11px;color:var(--muted2)">${escaparHtml(l.pick)}</div></div>
+      ${editando ? (l.odds ? `<span style="font-family:var(--font-mono);font-size:12px;color:var(--accent)">@${(+l.odds).toFixed(2)}</span>` : '')
+        : `<input inputmode="decimal" aria-label="Cuota" value="${textoCuota(l.odds)}" placeholder="${l.pide ? 'pide ' + (+l.pide).toFixed(2) : 'cuota'}" oninput="cambioCuotaLeg(${i},this.value)" style="${campo};width:84px;margin:0;text-align:center">
+           <button onclick="quitarSeleccion(${i})" aria-label="Quitar" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px">✕</button>`}
+    </div>`).join('');
+
+  // Probabilidad de la combinada: solo si son partidos distintos y la app estimó todos.
+  const distintos = new Set(r.legs.map(l => l.home + '|' + l.away)).size === n;
+  const prob = n > 1 && distintos && r.legs.every(l => l.prob > 0) ? r.legs.reduce((a, l) => a * l.prob, 1) : null;
+
+  campoDe('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:16px;font-weight:900;color:var(--text)">${titulo}</div>
-    ${libre ? etiqueta('Partido', `<input id="apPartido" style="${campo}" placeholder="Ej: Getafe vs Levante">`) + etiqueta('Qué apostaste', `<input id="apPick" style="${campo}" placeholder="Ej: Más de 8.5 córners">`)
-      : `<div style="font-size:11px;color:var(--muted2);margin-top:8px;line-height:1.6">${registro.legs.map(l => '• ' + escaparHtml(l.home + (l.away ? ' vs ' + l.away : '') + ' — ' + l.pick)).join('<br>')}</div>`}
-    ${etiqueta('Casa de apuestas', `<select id="apCasa" style="${campo}">${MIS_CASAS.map(c => `<option ${c === casa ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
-    ${etiqueta('Cuota total que te dieron', `<input id="apCuota" inputmode="decimal" style="${campo}" value="${registro.comboOdds ? (+registro.comboOdds).toFixed(2) : ''}" oninput="vistaPrevia()">`)}
-    ${etiqueta('Cuánto apostaste (déjalo vacío si solo la vas a seguir)', `<input id="apMonto" inputmode="numeric" style="${campo}" value="${registro.monto || ''}" placeholder="10000" oninput="vistaPrevia()">`)}
-    ${etiqueta('Resultado', `<select id="apEstado" style="${campo}">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === (registro.status || 'pending') ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
+    <div style="font-size:16px;font-weight:900;color:var(--text)">${editando ? '✏️ Editar apuesta' : n > 1 ? `🧾 Combinada de ${n}` : '🧾 Anotar apuesta'}</div>
+    ${selecciones}
+    ${escribir ? etiqueta('Partido', `<input id="apPartido" style="${campo}" placeholder="Ej: Getafe vs Levante">`)
+      + etiqueta('Qué apostaste', `<input id="apPick" style="${campo}" placeholder="Ej: Más de 8.5 córners">`)
+      + etiqueta('Cuota de esta selección', `<input id="apCuotaSel" inputmode="decimal" style="${campo}" oninput="recalcularTotal()">`) : ''}
+    ${editando ? '' : `<button class="combo-btn-secondary" style="width:100%;margin-top:10px" onclick="agregarOtro()">➕ Agregar otro partido</button>`}
+    ${prob ? `<div style="font-size:11px;color:var(--muted2);margin-top:8px">Probabilidad estimada de acertar las ${n}: <b>${Math.round(prob * 100)}%</b>. Para que valga la pena, la cuota total debe ser ${(1 / prob).toFixed(2)} o más.</div>` : ''}
+    ${etiqueta('Casa de apuestas', `<select id="apCasa" style="${campo}" onchange="leerFormulario()">${MIS_CASAS.map(c => `<option ${c === casa ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
+    ${etiqueta(n > 1 ? 'Cuota total que te dieron' : 'Cuota que te dieron', `<input id="apCuota" inputmode="decimal" style="${campo}" value="${textoCuota(r.comboOdds)}" oninput="cambioTotal(this.value)">`)}
+    ${r.estimada ? '<div style="font-size:11px;color:var(--amber);margin-top:3px">Es una cuota estimada: pon la que te dé tu casa.</div>' : ''}
+    ${etiqueta('Cuánto apostaste (déjalo vacío si solo la vas a seguir)', `<input id="apMonto" inputmode="numeric" style="${campo}" value="${r.monto || ''}" placeholder="10000" oninput="leerFormulario();vistaPrevia()">`)}
+    ${etiqueta('Resultado', `<select id="apEstado" style="${campo}" onchange="leerFormulario()">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === (r.status || 'pending') ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
     <div id="apVista" style="font-size:12px;color:var(--text);margin-top:10px"></div>
     <button class="combo-btn-primary" style="width:100%;margin-top:12px" onclick="guardarApuesta()">💾 Guardar</button>`;
-  document.getElementById('matchModal').style.display = 'flex';
+  campoDe('matchModal').style.display = 'flex';
   vistaPrevia();
+}
+
+function quitarSeleccion(i) {
+  leerFormulario();
+  const r = BORRADOR;
+  r.legs.splice(i, 1);
+  cambiaronSelecciones(r);
+  if (r === EN_ARMADO) {
+    if (!r.legs.length) EN_ARMADO = null;
+    guardarArmado();
+  }
+  formularioApuesta(r);
+}
+
+function agregarOtro() {
+  leerFormulario();
+  if (!tomarManual()) return;
+  EN_ARMADO = BORRADOR;
+  guardarArmado();
+  elegirPartido();
+}
+
+let PARA_ELEGIR = [];
+function elegirPartido() {
+  const hoy = new Date().toLocaleDateString('en-CA');
+  const cuando = f => (f.date || '') + (f.time || '');
+  const todos = (STATE.fixtures || []).slice().sort((a, b) => cuando(a).localeCompare(cuando(b)));
+  const proximos = todos.filter(f => f.date >= hoy);
+  PARA_ELEGIR = proximos.length ? proximos : todos;
+  campoDe('matchModalBox').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">Elige otro partido</div>
+    <div style="font-size:11px;color:var(--muted2);margin-top:4px">Lo que ya escogiste queda guardado mientras buscas.</div>
+    <input placeholder="🔍 Buscar equipo o liga" oninput="filtrarElegir(this.value)" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-size:13px;margin-top:10px">
+    <button class="combo-btn-secondary" style="width:100%;margin-top:8px" onclick="escribirAMano()">✍️ No está aquí: escribirlo a mano</button>
+    <div style="margin-top:8px">${PARA_ELEGIR.map((f, i) => `<div class="apElegir" onclick="abrirAnalisis(refPartido(PARA_ELEGIR[${i}]))" style="padding:9px 0;border-top:1px solid var(--border);cursor:pointer">
+      <div style="font-size:13px;color:var(--text)">${escaparHtml(f.home)} vs ${escaparHtml(f.away)}</div>
+      <div style="font-size:10px;color:var(--muted)">${escaparHtml(f.date || '')} ${escaparHtml(f.time || '')} · ${escaparHtml(f.league || '')}</div>
+    </div>`).join('')}</div>
+    <div id="apNada" style="display:none;font-size:12px;color:var(--muted2);padding:12px 0">No hay partidos próximos con ese nombre.</div>`;
+  campoDe('matchModal').style.display = 'flex';
+  campoDe('matchModalBox').scrollTop = 0;
+}
+function filtrarElegir(texto) {
+  const t = texto.trim().toLowerCase();
+  let visibles = 0;
+  document.querySelectorAll('.apElegir').forEach(el => {
+    const si = el.textContent.toLowerCase().includes(t);
+    el.style.display = si ? '' : 'none';
+    if (si) visibles++;
+  });
+  campoDe('apNada').style.display = visibles ? 'none' : 'block';
+}
+function escribirAMano() {
+  const r = EN_ARMADO || { legs: [] };
+  r.manual = true;
+  formularioApuesta(r);
 }
 
 function guardarApuesta() {
   const r = BORRADOR;
   if (!r) return;
-  const cuota = numeroDe(document.getElementById('apCuota').value);
+  leerFormulario();
+  const cuota = numeroDe(campoDe('apCuota').value);
+  if (!tomarManual()) return;
+  if (!r.legs.length) { showToast('Escribe el partido y qué apostaste'); return; }
   if (!(cuota > 1)) { showToast('Escribe la cuota (mayor que 1)'); return; }
-  let legs = r.legs;
-  if (!legs) {
-    const partido = document.getElementById('apPartido').value.trim(), pick = document.getElementById('apPick').value.trim();
-    if (!partido || !pick) { showToast('Escribe el partido y qué apostaste'); return; }
-    const [home, ...resto] = partido.split(/\s+vs\.?\s+/i);
-    legs = [{ home, away: resto.join(' vs '), league: '', date: '', pick, odds: cuota }];
-  }
-  const status = document.getElementById('apEstado').value;
-  const sinCambiar = r.estimada && Math.abs(cuota - +(+r.comboOdds).toFixed(2)) < 0.001;
-  const datos = { casa: document.getElementById('apCasa').value, monto: montoDe(document.getElementById('apMonto').value), comboOdds: cuota, hasRealOdds: !(sinCambiar || (r.id && r.hasRealOdds === false && Math.abs(cuota - r.comboOdds) < 0.01)), status };
+  const legs = r.legs;
+  if (legs.length === 1 && !legs[0].odds && !r.estimada) legs[0].odds = cuota;
+  const status = r.status || 'pending';
+  const datos = { casa: r.casa, monto: r.monto, comboOdds: cuota, hasRealOdds: !r.estimada, status };
   const actual = r.id && STATE.trackedCombos.find(c => c.id === r.id);
   if (actual) {
     Object.assign(actual, datos, { resolvedAt: status === 'pending' ? null : actual.status === status && actual.resolvedAt || new Date().toISOString() });
@@ -6956,23 +7123,31 @@ function guardarApuesta() {
     });
   }
   saveCombos_persist();
+  if (r === EN_ARMADO) { EN_ARMADO = null; guardarArmado(); }
   BORRADOR = null;
   closeModal();
   showToast('✅ Apuesta guardada en el historial');
   refreshComboViews();
 }
 
-const nuevaApuesta = () => formularioApuesta({}, '🧾 Anotar una apuesta');
+// Si hay una a medio armar, "Anotar apuesta" la continúa.
+const nuevaApuesta = () => formularioApuesta(EN_ARMADO || { legs: [] });
 function editarApuesta(id) {
   const c = STATE.trackedCombos.find(x => x.id === id);
-  if (c) formularioApuesta({ ...c }, '✏️ Editar apuesta');
+  if (c) formularioApuesta({ ...c, estimada: c.hasRealOdds === false });
 }
 // Desde el análisis de un partido.
 function apostarOpcion(i, j) {
   const f = PARTIDOS_ABIERTOS[i], p = OPCIONES_ABIERTAS[j];
   if (!f || !p) return;
-  const cuota = p.casa || null;
-  formularioApuesta({ legs: [{ home: f.home, away: f.away, league: f.league, date: f.date, pick: p.label, odds: cuota }], comboOdds: cuota }, '🧾 Anotar apuesta');
+  const leg = { home: f.home, away: f.away, league: f.league, date: f.date, pick: p.label, odds: p.casa || null, pide: p.casa ? null : p.justa, prob: p.prob };
+  if (!EN_ARMADO) { formularioApuesta({ legs: [leg], comboOdds: leg.odds }); return; }
+  if (!EN_ARMADO.legs.some(l => l.home === leg.home && l.away === leg.away && l.pick === leg.pick)) {
+    EN_ARMADO.legs.push(leg);
+    cambiaronSelecciones(EN_ARMADO);
+  }
+  guardarArmado();
+  formularioApuesta(EN_ARMADO);
 }
 
 // ── Copia de seguridad ───────────────────────────────────────
