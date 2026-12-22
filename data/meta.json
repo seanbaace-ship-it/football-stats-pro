@@ -1,64 +1,64 @@
 {
-  "generatedAt": "2026-12-21T19:44:02.595Z",
+  "generatedAt": "2026-12-22T17:27:55.942Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 8921,
+  "totalMatches": 9064,
   "leagues": [
     {
       "code": "E0",
       "name": "Premier League",
-      "matches": 530,
+      "matches": 540,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E1",
       "name": "Championship",
-      "matches": 804,
+      "matches": 816,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E2",
       "name": "League One",
-      "matches": 771,
+      "matches": 783,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E3",
       "name": "League Two",
-      "matches": 778,
+      "matches": 790,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "SP1",
       "name": "La Liga",
-      "matches": 542,
+      "matches": 552,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "D1",
       "name": "Bundesliga",
-      "matches": 423,
+      "matches": 432,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "D2",
       "name": "2. Bundesliga",
-      "matches": 441,
+      "matches": 450,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "I1",
       "name": "Serie A",
-      "matches": 530,
+      "matches": 540,
       "seasonsFound": 2,
       "error": null
     },
@@ -79,49 +79,49 @@
     {
       "code": "N1",
       "name": "Eredivisie",
-      "matches": 448,
+      "matches": 457,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "B1",
       "name": "Pro League Bélgica",
-      "matches": 437,
+      "matches": 446,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "SC0",
       "name": "Scottish Premiership",
-      "matches": 333,
+      "matches": 339,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "P1",
       "name": "Primeira Liga",
-      "matches": 431,
+      "matches": 438,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "T1",
       "name": "Süper Lig",
-      "matches": 441,
+      "matches": 450,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "G1",
       "name": "Super League Grecia",
-      "matches": 333,
+      "matches": 340,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "EC",
       "name": "National League",
-      "matches": 807,
+      "matches": 819,
       "seasonsFound": 2,
       "error": null
     }
