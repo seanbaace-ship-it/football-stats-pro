@@ -1,27 +1,13 @@
 {
-  "generatedAt": "2026-12-22T06:53:41.694Z",
-  "sourceLastModified": "Fri, 18 Dec 2026 13:53:09 GMT",
-  "totalFixtures": 179,
+  "generatedAt": "2026-12-22T16:00:11.853Z",
+  "sourceLastModified": "Tue, 22 Dec 2026 09:01:31 GMT",
+  "totalFixtures": 10,
   "leagues": [
-    "2. Bundesliga",
-    "Bundesliga",
-    "Championship",
-    "Eredivisie",
-    "La Liga",
     "League One",
-    "League Two",
-    "National League",
-    "Premier League",
     "Primeira Liga",
-    "Pro League Bélgica",
     "Scottish Championship",
     "Scottish League One",
     "Scottish League Two",
-    "Scottish Premiership",
-    "Segunda División",
-    "Serie A",
-    "Serie B",
-    "Super League Grecia",
-    "Süper Lig"
+    "Super League Grecia"
   ]
 }
