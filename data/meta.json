@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-23T17:08:03.545Z",
+  "generatedAt": "2026-12-24T17:07:43.695Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 9064,
+  "totalMatches": 9068,
   "leagues": [
     {
       "code": "E0",
@@ -23,7 +23,7 @@
     {
       "code": "E2",
       "name": "League One",
-      "matches": 783,
+      "matches": 784,
       "seasonsFound": 2,
       "error": null
     },
@@ -100,7 +100,7 @@
     {
       "code": "P1",
       "name": "Primeira Liga",
-      "matches": 438,
+      "matches": 440,
       "seasonsFound": 2,
       "error": null
     },
@@ -114,7 +114,7 @@
     {
       "code": "G1",
       "name": "Super League Grecia",
-      "matches": 340,
+      "matches": 341,
       "seasonsFound": 2,
       "error": null
     },

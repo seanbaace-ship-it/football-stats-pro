@@ -1,13 +1,19 @@
 {
-  "generatedAt": "2026-12-24T09:04:36.048Z",
-  "sourceLastModified": "Tue, 22 Dec 2026 09:01:31 GMT",
-  "totalFixtures": 10,
+  "generatedAt": "2026-12-24T17:07:44.826Z",
+  "sourceLastModified": "Thu, 24 Dec 2026 14:45:12 GMT",
+  "totalFixtures": 96,
   "leagues": [
+    "Championship",
     "League One",
+    "League Two",
+    "National League",
+    "Premier League",
     "Primeira Liga",
+    "Pro League Bélgica",
     "Scottish Championship",
     "Scottish League One",
     "Scottish League Two",
-    "Super League Grecia"
+    "Scottish Premiership",
+    "Serie B"
   ]
 }
