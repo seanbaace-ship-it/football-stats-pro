@@ -24,6 +24,23 @@ const LEAGUE_MAP = {
 const SEASONS = ['2627', '2526'];
 const NUM_COLS = ['FTHG','FTAG','HTHG','HTAG','HS','AS','HST','AST','HF','AF','HC','AC','HY','AY','HR','AR'];
 
+// Cuotas promedio del mercado (Avg*, si falta B365*): al publicarse (O*) y al
+// cierre (C*). Sirven para probar los pronósticos contra lo que pagaban las casas.
+const ODDS_COLS = {
+  OH: ['AvgH', 'B365H'], OD: ['AvgD', 'B365D'], OA: ['AvgA', 'B365A'],
+  O25: ['Avg>2.5', 'B365>2.5'], U25: ['Avg<2.5', 'B365<2.5'],
+  CH: ['AvgCH', 'B365CH'], CD: ['AvgCD', 'B365CD'], CA: ['AvgCA', 'B365CA'],
+  C25: ['AvgC>2.5', 'B365C>2.5'], CU25: ['AvgC<2.5', 'B365C<2.5']
+};
+function oddsDe(r) {
+  const out = {};
+  for (const [k, cols] of Object.entries(ODDS_COLS)) {
+    const v = cols.map(col => parseFloat(r[col])).find(n => n > 1);
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
 function parseCSV(text) {
   const lines = text.split(/\r?\n/).filter(l => l.trim().length);
   if (!lines.length) return [];
@@ -66,7 +83,8 @@ async function fetchLeagueSeason(code, season) {
       AwayTeam: r.AwayTeam.trim(),
       FTR: (r.FTR || '').toUpperCase(),
       HTR: (r.HTR || '').toUpperCase(),
-      ...Object.fromEntries(NUM_COLS.map(k => [k, parseInt(r[k], 10) || 0]))
+      ...Object.fromEntries(NUM_COLS.map(k => [k, parseInt(r[k], 10) || 0])),
+      ...oddsDe(r)
     }));
   return { matches };
 }
