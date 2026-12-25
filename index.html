@@ -5916,11 +5916,11 @@ function refMatch(m) {
   return IDX_VISTOS.get(m);
 }
 
-// Abre el detalle de un partido y deja cómo volver a la ventana anterior.
-function verPartido(n) {
+// Abre otra vista en la misma ventana y deja cómo volver a la anterior.
+function conVolver(abrir) {
   const modal = document.getElementById('matchModal'), box = document.getElementById('matchModalBox');
   const previo = modal.style.display === 'flex' ? [...box.childNodes] : null, alto = box.scrollTop;
-  showMatchModal(VISTOS[n]);
+  abrir();
   box.scrollTop = 0;
   if (!previo) return;
   const b = document.createElement('button');
@@ -5930,6 +5930,12 @@ function verPartido(n) {
   b.onclick = () => { box.replaceChildren(...previo); box.scrollTop = alto; };
   box.appendChild(b);
 }
+const verPartido = n => conVolver(() => showMatchModal(VISTOS[n]));
+
+// Lo que paga tu casa, o desde cuánto habría que aceptar.
+const cuotaVista = p => p.casa
+  ? `${MI_CASA} paga <b>${p.casa.toFixed(2)}</b> ${p.casa * p.prob > 1 && !p.raro ? '✅' : '❌'}`
+  : `pide <b>${minimoDe(p).toFixed(2)}</b> o más`;
 
 // Qué pasó en el partido m con la opción p. equipo: de quién es la racha.
 function valorDe(f, p, m, equipo) {
@@ -5975,15 +5981,21 @@ function mostrarValidacion({ f, pick: p }, volver) {
         <span>${titulo}</span><span style="color:var(--accent)">${datos.length ? `${datos.filter(v => v.ok).length} de ${datos.length}` : ''}</span></div>
       <div style="margin-top:6px">${filasValidacion(f, p, lista, equipo) || '<div style="font-size:11px;color:var(--muted)">No hay partidos en las temporadas cargadas.</div>'}</div>`;
   };
-  const paga = p.casa ? `${MI_CASA} paga <b>${p.casa.toFixed(2)}</b> · mínimo que conviene ${p.justa.toFixed(2)} ${p.casa * p.prob > 1 && !p.raro ? '✅' : '❌'}` : `Acéptala solo si te pagan <b>${minimoDe(p).toFixed(2)}</b> o más.`;
+  const dato = (titulo, valor, nota) => `<div style="flex:1;background:var(--surface2);border-radius:8px;padding:8px 10px">
+      <div style="font-size:10px;color:var(--muted)">${titulo}</div>
+      <div style="font-family:var(--font-display);font-size:22px;font-weight:900;color:var(--accent)">${valor}</div>
+      <div style="font-size:10px;color:var(--muted2)">${nota}</div></div>`;
   const box = document.getElementById('matchModalBox');
   box.innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
     <div style="font-size:11px;color:var(--muted)">${nombreMercado(p)} · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
     <div style="font-size:17px;font-weight:800;color:var(--text);margin:4px 0">${f.home} vs ${f.away}</div>
     <div style="font-size:13px;color:var(--accent2);font-weight:700">${p.label}</div>
-    <div style="font-family:var(--font-display);font-size:26px;font-weight:900;color:var(--accent)">${Math.round(p.prob * 100)}% <span style="font-size:11px;color:var(--muted);font-weight:500">estimado</span></div>
-    <div style="font-size:12px;color:var(--muted2)">${paga}</div>
+    <div style="display:flex;gap:8px;margin:8px 0">
+      ${dato('Probabilidad', Math.round(p.prob * 100) + '%', 'estimada')}
+      ${p.casa ? dato('Cuota ' + MI_CASA, p.casa.toFixed(2), `conviene desde ${p.justa.toFixed(2)} ${p.casa * p.prob > 1 && !p.raro ? '✅' : '❌'}`) : dato('Cuota mínima', minimoDe(p).toFixed(2), 'acéptala solo si pagan eso o más')}
+      ${p.ref ? dato('Promedio casas', p.ref.toFixed(2), 'del mercado') : ''}
+    </div>
     <div style="font-size:10px;color:var(--muted);margin-top:4px">Toca cualquier partido para ver todas sus estadísticas.</div>
     ${bloque('Entre ellos', crucesDe(f).slice(0, 10), f.home)}
     ${bloque(`Últimos de ${f.home} en casa`, partidosDe(f.home).filter(m => m.HomeTeam === f.home).slice(0, 8), f.home)}
@@ -6956,11 +6968,11 @@ function htmlBestCombos(fixtures) {
     return `<div class="td-card combo-note-card" style="margin-top:8px;cursor:pointer" onclick="openComboDetail(${idx})">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <b style="font-size:12px;color:var(--text)">Combinada de ${legs.length}${saved ? ' · <span style="color:var(--accent)">✅ Guardada</span>' : ''}</b>
-        <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">${Math.round(c.prob * 100)}%</span>
+        <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">≈${c.legs.reduce((a, l) => a * l.cuota, 1).toFixed(2)} <span style="font-size:12px;color:var(--muted2)">· ${Math.round(c.prob * 100)}%</span></span>
       </div>
-      ${c.legs.map(l => { const h = l.pick.local.h + l.pick.visita.h, n = l.pick.local.n + l.pick.visita.n;
-        return `<div style="font-size:11px;color:var(--muted2);padding:3px 0">• ${l.f.home} vs ${l.f.away} — <b>${l.pick.label}</b><br><span style="color:var(--muted)">&nbsp;&nbsp;se dio en ${h} de ${n} partidos (local en casa y visita fuera) · ${Math.round(l.prob * 100)}% estimado · pide ${l.pick.justa.toFixed(2)} o más</span></div>`; }).join('')}
-      <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca para ver los últimos entre ellos y guardar</div>
+      ${c.legs.map((l, li) => { const h = l.pick.local.h + l.pick.visita.h, n = l.pick.local.n + l.pick.visita.n;
+        return `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0">🔍 <u>${l.f.home} vs ${l.f.away}</u> — <b>${l.pick.label}</b><br><span style="color:var(--muted)">&nbsp;&nbsp;se dio en ${h} de ${n} partidos (local en casa y visita fuera) · ${Math.round(l.prob * 100)}% estimado · pide ${minimoDe(l.pick).toFixed(2)} o más</span></div>`; }).join('')}
+      <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca un partido para validarlo, o la tarjeta para guardar</div>
     </div>`;
   };
 
@@ -6974,16 +6986,16 @@ function htmlBestCombos(fixtures) {
     const saved = (STATE.trackedCombos || []).some(x => x.sig === sig && x.status === 'pending');
     const nota = tipo === 'casa'
       ? '<span style="color:var(--accent)">✅ Conviene con las cuotas de ' + MI_CASA + '</span>'
-      : tipo === 'referencia' ? 'Cuotas de referencia que sí compensan; confirma que ' + MI_CASA + ' pague eso o más'
+      : tipo === 'referencia' ? 'Cuotas promedio de varias casas, no las de ' + MI_CASA + ': compáralas antes de apostar'
       : 'Sirve solo si ' + MI_CASA + ' paga lo que pide cada partido';
     return `<div class="td-card combo-note-card" style="margin-top:8px;cursor:pointer" onclick="openComboDetail(${idx})">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <b style="font-size:12px;color:var(--text)">Combinada de ${legs.length}${saved ? ' · <span style="color:var(--accent)">✅ Guardada</span>' : ''}</b>
         <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">${real ? '@' : '≈'}${c.odds.toFixed(2)}</span>
       </div>
-      ${c.legs.map(l => `<div style="font-size:11px;color:var(--muted2);padding:2px 0">• ${l.f.home} vs ${l.f.away} — ${l.pick.label} <b>${l.origen >= 2 ? '@' + l.cuota.toFixed(2) : 'pide ' + l.cuota.toFixed(2) + ' o más'}</b>${alertasDe(l.f, l.pick).length ? ' <span style="color:var(--amber)">⚠️</span>' : ''}</div>`).join('')}
+      ${c.legs.map((l, li) => `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0">🔍 <u>${l.f.home} vs ${l.f.away}</u> — ${l.pick.label} <b>${l.origen >= 2 ? '@' + l.cuota.toFixed(2) : 'pide ' + l.cuota.toFixed(2) + ' o más'}</b>${alertasDe(l.f, l.pick).length ? ' <span style="color:var(--amber)">⚠️</span>' : ''}</div>`).join('')}
       <div style="font-size:10px;color:var(--muted);margin-top:6px">Sale aproximadamente ${Math.round(c.prob * 100)} de cada 100 veces · ${nota}</div>
-      <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca para ver completa y guardar</div>
+      <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca un partido para validarlo, o la tarjeta para guardar</div>
     </div>`;
   };
 
@@ -7901,6 +7913,7 @@ function renderComboHistoryPage() {
 
 const TOP_N = 15;
 let TOP_DATA = {};          // filas de cada categoría, para abrir el detalle por índice
+let CUOTAS_TOP = [];
 let TOP_H2H = [];           // partidos del detalle abierto
 
 // Qué se resalta de cada partido jugado, según la estadística elegida
@@ -7930,6 +7943,19 @@ function openTopDetail(key, i) {
     : `Promedio entre ellos: ${(stats.reduce((a, t) => a + t.v, 0) / stats.length).toFixed(1)}` +
       (key === 'over25' ? ` · Over 2.5 en ${stats.filter(t => t.ok).length} de ${stats.length}` : '');
 
+  const fx = STATE.fixtures.find(z => z.home === x.home && z.away === x.away && (z.date || '') === x.date);
+  const mercado = { over25: 'goals', yellow: 'cards', winLocal: '1x2' }[key] || key;
+  CUOTAS_TOP = !fx ? [] : candidatos(fx)
+    .filter(p => p.market === mercado && !p.quitada && (key !== 'winLocal' || p.label === '1X2 — Gana ' + fx.home))
+    .sort((a, b) => !!b.casa - !!a.casa || b.prob - a.prob).filter(p => p.prob >= 0.4 || key === 'winLocal').slice(0, 3)
+    .map(pick => ({ f: fx, pick }));
+  const cuotas = !CUOTAS_TOP.length ? '' : `<div style="margin-bottom:12px">
+      <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:4px">💲 Cuotas</div>
+      ${CUOTAS_TOP.map(({ pick: p }, j) => `<div onclick="conVolver(() => mostrarValidacion(CUOTAS_TOP[${j}]))" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:12px;cursor:pointer">
+        <span style="color:var(--accent2);font-weight:700">🔍 ${p.label} · ${Math.round(p.prob * 100)}%</span>
+        <span style="color:var(--muted2);text-align:right">${cuotaVista(p)}</span></div>`).join('')}
+    </div>`;
+
   const filas = TOP_H2H.map((m, j) => `<div onclick="verPartido(refMatch(TOP_H2H[${j}]))" style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:8px;cursor:pointer">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
         <span style="color:var(--text)">${m.HomeTeam} <b>${m.FTHG}-${m.FTAG}</b> ${m.AwayTeam}</span>
@@ -7944,6 +7970,7 @@ function openTopDetail(key, i) {
     <div style="font-size:17px;font-weight:800;color:var(--text);margin:4px 0">${x.home} vs ${x.away}</div>
     <div style="font-family:var(--font-display);font-size:26px;font-weight:900;color:${d.cat.color}">${d.cat.fmt(x[key])} <span style="font-size:11px;color:var(--muted);font-weight:500">${d.cat.sub}</span></div>
     <div style="font-size:12px;color:var(--muted2);margin:6px 0 12px">${resumen}</div>
+    ${cuotas}
     ${filas || '<div class="no-data-msg" style="padding:14px">No hay partidos entre estos dos equipos en el historial cargado.</div>'}`;
   document.getElementById('matchModal').style.display = 'flex';
 }
