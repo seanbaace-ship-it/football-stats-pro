@@ -1602,7 +1602,7 @@ let STATE = {
   fixtures:     JSON.parse(localStorage.getItem('fsp_fixtures') || '[]'),
   fixtureView:  'cards',
   fixtureFilterDate:   '',  // filtro de fecha activo
-  fixtureFilterLeague: '',  // filtro de liga activo
+  fixtureFilterLeagues: [],  // ligas elegidas (vacío = todas)
   fixtureFilterFrom:   '',  // hora mínima HH:MM
   fixtureFilterTo:     '',  // hora máxima HH:MM
   // Partidos agregados a mano (con o sin cuotas propias) cuando la fuente
@@ -2618,7 +2618,8 @@ function renderFixturePageV9() {
     return;
   }
 
-  const filterLeague = STATE.fixtureFilterLeague || '';
+  const ligas        = STATE.fixtureFilterLeagues;
+  const filterLeague = textoLigas();
   const filterDate   = STATE.fixtureFilterDate   || '';
 
   // Ligas y fechas disponibles (del total de fixtures)
@@ -2677,22 +2678,23 @@ function renderFixturePageV9() {
       <div class="fixture-filter-row">
         <span class="fixture-filter-label">🏆 Liga</span>
         <div class="fixture-filter-pills">
-          <button class="fixture-filter-pill ${filterLeague===''?'active':''}"
+          <button class="fixture-filter-pill ${ligas.length?'':'active'}"
                   onclick="fixtureFilterByLeague('')">
             Todas <span class="pill-count">${totalAll}</span>
           </button>`;
     allLeagues.forEach(lg => {
       const cnt = STATE.fixtures.filter(f => (f.league||'') === lg).length;
-      html += `<button class="fixture-filter-pill ${filterLeague===lg?'active':''}"
+      html += `<button class="fixture-filter-pill ${ligas.includes(lg)?'active':''}" aria-pressed="${ligas.includes(lg)}"
                        onclick="fixtureFilterByLeague('${lg.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">
-        ${lg} <span class="pill-count">${cnt}</span>
+        ${ligas.includes(lg)?'✓ ':''}${lg} <span class="pill-count">${cnt}</span>
       </button>`;
     });
-    html += `</div></div>`;
+    html += `</div></div>
+      <div style="font-size:11px;color:var(--muted);margin:-2px 0 8px">Puedes tocar varias ligas para combinarlas.</div>`;
 
-    // Fila Fecha (solo muestra fechas de la liga seleccionada)
-    const datesForFilter = filterLeague
-      ? [...new Set(STATE.fixtures.filter(f=>(f.league||'')===filterLeague).map(f=>f.date||'').filter(Boolean))].sort()
+    // Fila Fecha (solo muestra fechas de las ligas seleccionadas)
+    const datesForFilter = ligas.length
+      ? [...new Set(STATE.fixtures.filter(f=>ligas.includes(f.league||'')).map(f=>f.date||'').filter(Boolean))].sort()
       : allDatesAll;
 
     if (datesForFilter.length > 1) {
@@ -2712,7 +2714,7 @@ function renderFixturePageV9() {
             : dt.toDateString()===tom.toDateString() ? '⚡ MAÑANA'
             : dt.toLocaleDateString('es-CO', {weekday:'short', day:'numeric', month:'short'});
           const cntD = STATE.fixtures.filter(f =>
-            (f.date||'')=== d && (!filterLeague||(f.league||'')===filterLeague)
+            (f.date||'')=== d && (!ligas.length||ligas.includes(f.league||''))
           ).length;
           html += `<button class="fixture-filter-pill ${filterDate===d?'active':''}"
                            onclick="fixtureFilterByDate('${d}')">
@@ -2800,7 +2802,9 @@ function renderFixturePageV9() {
 
 // Filtrar por liga
 function fixtureFilterByLeague(league) {
-  STATE.fixtureFilterLeague = league;
+  // Cada toque agrega o quita una liga; '' vuelve a todas.
+  const l = STATE.fixtureFilterLeagues;
+  STATE.fixtureFilterLeagues = !league ? [] : l.includes(league) ? l.filter(x => x !== league) : [...l, league];
   STATE.fixtureFilterDate   = '';   // reset fecha al cambiar liga
   renderFixturePageV9();
 }
@@ -5055,11 +5059,12 @@ function aHoraLocal(f) {
     time: dos(l.getHours()) + ':' + dos(l.getMinutes()) };
 }
 
+const textoLigas = () => STATE.fixtureFilterLeagues.join(', ');
 // Filtros de liga, fecha y hora de Próximos Partidos (lista, combinadas, top y Excel).
 function filtrarPartidos() {
-  const { fixtureFilterLeague: liga, fixtureFilterDate: fecha, fixtureFilterFrom: desde, fixtureFilterTo: hasta } = STATE;
+  const { fixtureFilterLeagues: ligas, fixtureFilterDate: fecha, fixtureFilterFrom: desde, fixtureFilterTo: hasta } = STATE;
   return (STATE.fixtures || []).filter(f => {
-    if (liga && (f.league || '') !== liga) return false;
+    if (ligas.length && !ligas.includes(f.league || '')) return false;
     if (fecha && (f.date || '') !== fecha) return false;
     if (!desde && !hasta) return true;
     const m = /^(\d{1,2}):(\d\d)/.exec(f.time || '');
@@ -5088,7 +5093,8 @@ function fixtureFilterByTime(desde, hasta) {
 }
 
 function limpiarFiltrosFixtures() {
-  STATE.fixtureFilterLeague = STATE.fixtureFilterDate = '';
+  STATE.fixtureFilterLeagues = [];
+  STATE.fixtureFilterDate = '';
   fixtureFilterByTime('', '');
 }
 
@@ -5573,7 +5579,12 @@ function opuestoDe(label) {
 
 // Junta por cada opción: lo que dicen las estadísticas, lo que dice el
 // mercado y lo que paga mi casa.
+let CACHE_CANDS = null; // mientras se pinta, cada partido se calcula una sola vez
 function candidatos(f) {
+  if (!CACHE_CANDS) return calcularCandidatos(f);
+  return CACHE_CANDS.get(f) || CACHE_CANDS.set(f, calcularCandidatos(f)).get(f);
+}
+function calcularCandidatos(f) {
   const mapa = new Map(), ref = {};
   statPicksForFixture(f).forEach(p => mapa.set(p.label, p));
   oddsPicksForFixture(f).forEach(p => {
@@ -5894,7 +5905,28 @@ function porQue({ f, pick: p }) {
     ? `Estimado: ${pctTxt(p.prob)}, según las cuotas del mercado sin el margen de las casas, que en la prueba con partidos pasados acertaron más${p.modelo != null ? ` que las estadísticas (aquí dan ${pctTxt(p.modelo)})` : ''}.`
     : `Estadísticas: ${pctTxt(p.modelo)} · Mercado: ${pctTxt(p.mercado)} · Estimado final: ${pctTxt(p.prob)}.`);
   if (p.casa) lineas.push(`${MI_CASA} paga ${p.casa.toFixed(2)} y haría falta al menos ${p.justa.toFixed(2)}: ${p.raro ? 'la diferencia es demasiado grande, desconfía' : p.casa * p.prob > 1 ? 'la cuota está a favor' : 'la cuota paga menos de lo que debería'}.`);
-  return lineas.join('<br>') + htmlAlertas(alertasDe(f, p));
+  return lineas.join('<br>') + htmlCruces(f, p) + htmlAlertas(alertasDe(f, p));
+}
+
+// Los últimos partidos entre los dos equipos y si la opción se habría dado.
+function htmlCruces(f, p) {
+  const cruces = partidosDe(f.home).filter(m => m.HomeTeam === f.away || m.AwayTeam === f.away).slice(0, 4);
+  const l = lecturaPick(p);
+  const filas = cruces.map(m => {
+    let dato = '', ok = null;
+    if (l && l.mk.ok(m)) {
+      ok = l.cumple(m);
+      if (p.market !== 'goals') dato = p.market === 'btts' ? (l.mk.total(m) ? 'ambos marcaron' : 'no marcaron ambos') : `${l.mk.total(m)} ${l.mk.nombre.toLowerCase()}`;
+    } else if (p.market === '1x2') {
+      const ganador = m.FTR === 'H' ? m.HomeTeam : m.FTR === 'A' ? m.AwayTeam : null;
+      ok = p.label.includes('Empate') ? !ganador : ganador === (p.label.includes(f.home) ? f.home : f.away);
+    }
+    return `<div style="display:flex;gap:8px;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border)">
+      <span style="color:var(--muted)">${m.Date.split('-').reverse().join('/')}</span>
+      <span style="flex:1;color:var(--text)">${m.HomeTeam} <b>${m.FTHG}-${m.FTAG}</b> ${m.AwayTeam}${dato ? ` · ${dato}` : ''}</span>
+      <span>${ok == null ? '' : ok ? '✅' : '❌'}</span></div>`;
+  }).join('');
+  return `<div style="margin-top:6px;font-size:11px"><b style="color:var(--text)">Últimos entre ellos</b>${filas || '<div style="color:var(--muted)">No se han enfrentado en las temporadas cargadas.</div>'}</div>`;
 }
 
 function panelApuesta(picks) {
@@ -6647,6 +6679,35 @@ function abrirAnalisis(i, volver) {
 // repetir partido entre ellas. Si no alcanzan los partidos, se repiten entre
 // rangos distintos (nunca dentro de una misma combinada).
 const COMBOS_POR_RANGO = 2;
+
+// Córners, tarjetas, tiros, faltas y ambos marcan no traen cuota: se arman con
+// lo que más se ha dado. Se dejan por fuera las que casi siempre salen (más de
+// 83%), porque las casas casi no las pagan.
+const MERCADOS_SIN_CUOTA = ['corners', 'cards', 'shotsOn', 'shots', 'fouls', 'btts'];
+function armarPorHistorial(fixtures, mercado) {
+  const mercados = mercado === 'all' || mercado === 'stats' ? MERCADOS_SIN_CUOTA : MERCADOS_SIN_CUOTA.filter(m => m === mercado);
+  const usados = new Set();
+  return mercados.map(mk => {
+    const mejores = [];
+    for (const f of fixtures) {
+      const p = candidatos(f)
+        .filter(p => p.market === mk && !p.casa && !p.ref && p.local && !p.flojo && !p.quitada && p.prob >= 0.55 && p.prob <= 0.83)
+        .sort((a, b) => b.prob - a.prob)[0];
+      if (p) mejores.push({ f, pick: p, id: idPartido(f), prob: p.prob });
+    }
+    mejores.sort((a, b) => b.prob - a.prob);
+    const libres = mejores.filter(x => !usados.has(x.id));
+    const cuantas = mercados.length === 1 ? 3 : 1;
+    const combos = [];
+    for (let i = 0; i < cuantas && (i + 1) * PATAS_COMBO <= libres.length; i++) {
+      const legs = libres.slice(i * PATAS_COMBO, (i + 1) * PATAS_COMBO);
+      legs.forEach(l => usados.add(l.id));
+      const prob = legs.reduce((a, l) => a * l.prob, 1);
+      combos.push({ legs: legs.map(l => ({ ...l, cuota: minimoDe(l.pick) })), prob });
+    }
+    return { mk, combos };
+  }).filter(g => g.combos.length);
+}
 let PATAS_COMBO = localStorage.getItem('fsp_patas') === '2' ? 2 : 3;
 function setPatas(n) {
   PATAS_COMBO = n;
@@ -6727,6 +6788,10 @@ function armarCombinadas(fixtures, mercado) {
 }
 
 function renderBestCombos(fixtures) {
+  CACHE_CANDS = new Map();
+  try { return htmlBestCombos(fixtures); } finally { CACHE_CANDS = null; }
+}
+function htmlBestCombos(fixtures) {
   COMBO_FIXTURES = (fixtures || []).filter(f => !yaEmpezo(f));
   COMBO_KEYS = [];
   COMBO_CARD_DATA = [];
@@ -6779,6 +6844,22 @@ function renderBestCombos(fixtures) {
     </div>`;
   };
 
+  const tarjetaHistorial = c => {
+    const legs = c.legs.map(l => ({ home: l.f.home, away: l.f.away, league: l.f.league, date: l.f.date, pick: l.pick.label, odds: null, minima: l.pick.justa }));
+    const idx = COMBO_CARD_DATA.length, sig = comboSig(legs), odds = 1 / c.prob;
+    COMBO_CARD_DATA.push({ n: legs.length, legs, comboOdds: odds, comboProb: c.prob, sig, hasRealOdds: false, tipo: 'justa', detalle: c.legs.map(l => ({ f: l.f, pick: l.pick })) });
+    const saved = (STATE.trackedCombos || []).some(x => x.sig === sig && x.status === 'pending');
+    return `<div class="td-card combo-note-card" style="margin-top:8px;cursor:pointer" onclick="openComboDetail(${idx})">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:12px;color:var(--text)">Combinada de ${legs.length}${saved ? ' · <span style="color:var(--accent)">✅ Guardada</span>' : ''}</b>
+        <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">${Math.round(c.prob * 100)}%</span>
+      </div>
+      ${c.legs.map(l => { const h = l.pick.local.h + l.pick.visita.h, n = l.pick.local.n + l.pick.visita.n;
+        return `<div style="font-size:11px;color:var(--muted2);padding:3px 0">• ${l.f.home} vs ${l.f.away} — <b>${l.pick.label}</b><br><span style="color:var(--muted)">&nbsp;&nbsp;se dio en ${h} de ${n} partidos (local en casa y visita fuera) · ${Math.round(l.prob * 100)}% estimado · pide ${l.pick.justa.toFixed(2)} o más</span></div>`; }).join('')}
+      <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca para ver los últimos entre ellos y guardar</div>
+    </div>`;
+  };
+
   const tarjeta = c => {
     const tipo = c.tier === 3 ? 'casa' : c.tier === 2 ? 'referencia' : 'justa';
     const real = tipo !== 'justa';
@@ -6809,6 +6890,12 @@ function renderBestCombos(fixtures) {
       <div style="font-size:13px;font-weight:800;color:var(--text)">Cada partido con cuota de ${r.min.toFixed(2)} a ${r.max.toFixed(2)}</div>
       ${r.combos.length ? r.combos.map(tarjeta).join('') : '<div class="no-data-msg" style="padding:10px;margin-top:8px">No hay suficientes partidos con cuota en este rango para armar una combinada.</div>'}
     </div>`).join('');
+  const historial = armarPorHistorial(COMBO_FIXTURES, marketFilter);
+  const seccionHistorial = historial.length ? `<div style="margin-top:20px;border-top:1px solid var(--border2);padding-top:12px">
+      <div style="font-size:14px;font-weight:900;color:var(--text)">🔥 Lo que más se ha dado (sin cuota)</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Córners, tarjetas, tiros, faltas y ambos marcan. Salen solo de las estadísticas: el porcentaje es qué tan seguido podría salir toda la combinada.${CASAS_API[MI_CASA] ? ` ${MI_CASA} puede no ofrecer tiros ni faltas.` : ''}</div>
+      ${historial.map(g => `<div style="font-size:13px;font-weight:800;color:var(--text);margin-top:12px">${STAT_MARKETS[g.mk].nombre}</div>${g.combos.map(tarjetaHistorial).join('')}`).join('')}
+    </div>` : '';
   const notaCombos = total
     ? `Combinadas por rango: cada partido paga dentro del rango y la cuota de arriba es la de toda la combinada (se multiplican). ${COMBOS_POR_RANGO} por rango, de ${PATAS_COMBO} partidos, sin repetir partidos.`
       + (CASAS_API[MI_CASA] && ['all', 'stats'].includes(marketFilter) ? ` No incluyen tiros ni faltas porque ${MI_CASA} no los ofrece (elige ese mercado arriba para verlos).` : '')
@@ -6827,7 +6914,8 @@ function renderBestCombos(fixtures) {
     <div style="display:flex;gap:6px;margin-top:14px">${[2, 3].map(n => `<button class="fixture-filter-pill ${PATAS_COMBO === n ? 'active' : ''}" style="font-size:11px;padding:5px 10px" onclick="setPatas(${n})">Combinadas de ${n}</button>`).join('')}</div>
     <div style="font-size:11px;color:var(--muted);margin:8px 0 0">${notaCombos}</div>
     ${cards}
-    ${total ? '' : '<div class="no-data-msg" style="padding:12px">No hay suficientes partidos con opciones probables para armar combinadas.</div>'}
+    ${total || historial.length ? '' : '<div class="no-data-msg" style="padding:12px">No hay suficientes partidos con opciones probables para armar combinadas.</div>'}
+    ${seccionHistorial}
     <details style="margin-top:12px" ontoggle="mostrarAcierto(this)">
       <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--text)">✅ Acierto comprobado con el historial</summary>
       <div><div style="font-size:11px;color:var(--muted);margin-top:8px">Calculando…</div></div>
@@ -7761,7 +7849,7 @@ function renderGlobalTop5() {
 
   // Respetar los filtros de liga, fecha y hora
   const filterDate   = STATE.fixtureFilterDate   || '';
-  const filterLeague = STATE.fixtureFilterLeague  || '';
+  const filterLeague = textoLigas();
   const fixtures = filtrarPartidos();
   if (!fixtures.length) return '';
 
@@ -8625,7 +8713,7 @@ function resetLocalAdmin() {
 // ── Exportar Top Estadísticas a Excel ──────────────────────────
 async function exportTopStatsExcel() {
   // Recoger datos (misma lógica que renderGlobalTop5)
-  const filterLeague = STATE.fixtureFilterLeague || '';
+  const filterLeague = textoLigas();
   const filterDate   = STATE.fixtureFilterDate   || '';
 
   const fixtures = filtrarPartidos();
@@ -8769,7 +8857,7 @@ async function exportTopStatsExcel() {
 
   // ── Generar archivo ───────────────────────────────────────
   const timestamp = new Date().toISOString().slice(0,10);
-  const filterTag = filterLeague ? '_' + filterLeague.replace(/\s+/g,'-') : '';
+  const filterTag = !filterLeague ? '' : STATE.fixtureFilterLeagues.length > 1 ? '_varias-ligas' : '_' + filterLeague.replace(/\s+/g,'-');
   const filename  = `Top_Estadisticas${filterTag}_${timestamp}.xlsx`;
 
   await saveWorkbookFile(wb, filename);
