@@ -5602,13 +5602,19 @@ function candidatos(f) {
       mercado = 1 / refCuota;
     }
     const modelo = p.modelo ?? null;
-    // Mitad estadísticas, mitad mercado: ninguno de los dos solo es suficiente.
-    const prob = modelo != null && mercado != null ? (modelo + mercado) / 2 : (modelo ?? mercado);
+    // 1X2 y goles 2.5: probando 9.000 partidos, las cuotas promedio sin el margen
+    // de las casas acertaron más que las estadísticas y que la mezcla de ambos.
+    let delMercado = null;
+    if (refCuota && p.market === '1x2' && o.h && o.d && o.a) delMercado = (1 / refCuota) / (1 / o.h + 1 / o.d + 1 / o.a);
+    else if (refCuota && p.market === 'goals' && op && ref[op]) delMercado = (1 / refCuota) / (1 / refCuota + 1 / ref[op]);
+    if (delMercado) mercado = delMercado;
+    // En los demás mercados no hay con qué medirlo: mitad y mitad.
+    const prob = delMercado ?? (modelo != null && mercado != null ? (modelo + mercado) / 2 : (modelo ?? mercado));
     if (!prob) return null;
-    const raro = !!casa && modelo != null && modelo - 1 / casa > 0.15;
+    const raro = !!casa && (delMercado ? casa * prob > 1.15 : modelo != null && modelo - 1 / casa > 0.15);
     const flojo = equipoFlojo(f, p);
     const quitada = !!infoCuota(claveCuota(f, p))?.no;
-    return { ...p, flojo, quitada, modelo, mercado, prob, casa: casa || null, ref: refCuota, cuota: casa || refCuota,
+    return { ...p, flojo, quitada, modelo, mercado, segunMercado: !!delMercado, prob, casa: casa || null, ref: refCuota, cuota: casa || refCuota,
       hasRealOdds: !!(casa || refCuota), justa: 1 / prob, raro,
       conviene: !!casa && casa >= MIN_COMBO_ODDS && casa * prob > 1 && !raro && !flojo && !quitada };
   }).filter(Boolean);
@@ -5618,7 +5624,11 @@ function candidatos(f) {
 // tu casa manda esa; si no, la de referencia; sin ninguna, se muestra la cuota
 // mínima que habría que pedir. Las que pagan menos de lo justo no se proponen.
 const paga = p => p.casa || p.ref;
-const viable = p => !p.flojo && !p.quitada && (!paga(p) || (paga(p) * p.prob >= 0.999 && !(p.modelo != null && p.modelo - 1 / paga(p) > 0.15)));
+// Con probabilidad de mercado ninguna casa paga "de más" (llevan su margen):
+// se descarta la que paga claramente peor que el resto (más de 9% bajo lo justo).
+const viable = p => !p.flojo && !p.quitada && (!paga(p) || (p.segunMercado
+  ? !p.raro && paga(p) * p.prob >= 0.91
+  : paga(p) * p.prob >= 0.999 && !(p.modelo != null && p.modelo - 1 / paga(p) > 0.15)));
 
 // Manda la cuota de la casa. Una escrita a mano nunca esconde la fila: se ve el veredicto.
 function elegible(f, p) {
@@ -5732,7 +5742,7 @@ function estadoCuota(j) {
   const partes = [];
   const actual = mia ?? auto;
   if (actual) {
-    if (p.prob) partes.push(p.flojo ? '<span style="color:var(--amber)">⚠️ Un equipo casi nunca la cumple</span>' : veredicto(actual, p.prob, p.modelo != null && p.modelo - 1 / actual > 0.15));
+    if (p.prob) partes.push(p.flojo ? '<span style="color:var(--amber)">⚠️ Un equipo casi nunca la cumple</span>' : veredicto(actual, p.prob, p.segunMercado ? actual * p.prob > 1.15 : p.modelo != null && p.modelo - 1 / actual > 0.15));
     if (mia && info) {
       if (info.antes) partes.push(Math.abs(mia - info.antes) < 0.005 ? '= sigue igual'
         : mia > info.antes ? `<span style="color:var(--green)">▲ subió desde ${info.antes.toFixed(2)}</span>` : `<span style="color:var(--red)">▼ bajó desde ${info.antes.toFixed(2)}</span>`);
@@ -5880,7 +5890,9 @@ function porQue({ f, pick: p }) {
     lineas.push(`En ${f.league} se da el ${pctTxt(p.base)} de las veces.`);
     lineas.push('El cálculo usa todos los partidos de cada equipo, con más peso a esta temporada.');
   }
-  lineas.push(`Estadísticas: ${pctTxt(p.modelo)} · Mercado: ${pctTxt(p.mercado)} · Estimado final: ${pctTxt(p.prob)}.`);
+  lineas.push(p.segunMercado
+    ? `Estimado: ${pctTxt(p.prob)}, según las cuotas del mercado sin el margen de las casas, que en la prueba con partidos pasados acertaron más${p.modelo != null ? ` que las estadísticas (aquí dan ${pctTxt(p.modelo)})` : ''}.`
+    : `Estadísticas: ${pctTxt(p.modelo)} · Mercado: ${pctTxt(p.mercado)} · Estimado final: ${pctTxt(p.prob)}.`);
   if (p.casa) lineas.push(`${MI_CASA} paga ${p.casa.toFixed(2)} y haría falta al menos ${p.justa.toFixed(2)}: ${p.raro ? 'la diferencia es demasiado grande, desconfía' : p.casa * p.prob > 1 ? 'la cuota está a favor' : 'la cuota paga menos de lo que debería'}.`);
   return lineas.join('<br>') + htmlAlertas(alertasDe(f, p));
 }
@@ -6888,6 +6900,11 @@ function openComboDetail(idx) {
     <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🎯 Combinada de ${c.n} picks</div>
     <div style="font-family:var(--font-mono);font-weight:900;font-size:28px;color:var(--accent);margin-bottom:4px">${c.hasRealOdds ? '@' : '≈'}${c.comboOdds.toFixed(2)}</div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Probabilidad combinada estimada: ${(c.comboProb*100).toFixed(1)}%${c.hasRealOdds ? '' : ' — sin cuota real, la cifra de arriba es solo 1/probabilidad'}</div>
+    ${c.hasRealOdds ? `<div style="font-size:11px;color:${c.comboOdds * c.comboProb >= 1 ? 'var(--green)' : 'var(--amber)'};margin:-8px 0 14px">De cada $10.000 en combinadas como esta vuelven en promedio ${pesos(10000 * c.comboOdds * c.comboProb)}.</div>` : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="combo-btn-secondary" onclick="enviarTelegram(textoCombo(COMBO_CARD_DATA[${idx}]))">📨 Enviar a Telegram</button>
+      <button class="combo-btn-secondary" onclick="paraSharpods(textoCombo(COMBO_CARD_DATA[${idx}]))">📋 Copiar para Sharpods</button>
+    </div>
     <div style="padding-bottom:8px">
     ${c.legs.map((l, li) => `<div style="font-size:12.5px;color:var(--text);padding:8px 0;border-top:1px solid var(--border);cursor:pointer" onclick="abrirAnalisis(refPartido(COMBO_CARD_DATA[${idx}].detalle[${li}].f), ${idx})">
       <b>🔍 ${l.home} vs ${l.away}</b><br>
@@ -7165,6 +7182,14 @@ function vistaPrevia() {
   const saldo = campoDe('apSaldo'), x = campoDe('apCasa') && cuentaDe(campoDe('apCasa').value, BORRADOR?.id);
   if (saldo) saldo.innerHTML = !x ? '' : `Disponible en ${escaparHtml(x.casa)}: <b>${pesos(x.disponible)}</b>`
     + (!monto ? '' : monto > x.disponible ? ' · <b style="color:var(--red)">apuestas más de lo que tienes anotado</b>' : ` · esta apuesta es el ${Math.round(100 * monto / x.disponible)}%`);
+  const kelly = campoDe('apKelly');
+  if (kelly) {
+    const legs = BORRADOR?.legs || [];
+    const prob = legs.length && legs.every(l => l.prob > 0) && new Set(legs.map(l => l.home + '|' + l.away)).size === legs.length ? legs.reduce((a, l) => a * l.prob, 1) : null;
+    const f = prob && cuota > 1 ? (prob * cuota - 1) / (cuota - 1) : null;
+    kelly.innerHTML = f == null ? '' : f <= 0 ? '📐 Criterio de Kelly: a esta cuota no hay ventaja calculada; según la fórmula, no se apuesta.'
+      : `📐 Criterio de Kelly (a un cuarto): ${x && x.disponible > 0 ? pesos(x.disponible * f / 4) : (25 * f).toFixed(1) + '% de la base'}. Es una fórmula sobre una estimación, no una garantía.`;
+  }
   if (el) el.innerHTML = monto && cuota > 1 ? `Si gana recibes <b style="color:var(--accent)">${pesos(monto * cuota)}</b> (ganancia ${pesos(monto * (cuota - 1))}). Si pierde, −${pesos(monto)}.` : '';
 }
 
@@ -7259,6 +7284,7 @@ function formularioApuesta(r) {
     ${etiqueta('Cuánto apostaste (déjalo vacío si solo la vas a seguir)', `<input id="apMonto" inputmode="numeric" style="${campo}" value="${r.monto || ''}" placeholder="10000" oninput="leerFormulario();vistaPrevia()">`)}
     ${etiqueta('Resultado', `<select id="apEstado" style="${campo}" onchange="leerFormulario()">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === (r.status || 'pending') ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
     <div id="apVista" style="font-size:12px;color:var(--text);margin-top:10px"></div>
+    <div id="apKelly" style="font-size:11px;color:var(--muted2);margin-top:6px"></div>
     <button class="combo-btn-primary" style="width:100%;margin-top:12px" onclick="guardarApuesta()">💾 Guardar</button>`;
   campoDe('matchModal').style.display = 'flex';
   vistaPrevia();
@@ -7463,6 +7489,74 @@ function borrarMovimiento(id) {
   refreshComboViews();
 }
 
+// ── Telegram y Sharpods ──────────────────────────────────────
+// La clave del bot se guarda solo en este equipo (no va en la copia de seguridad).
+const leerTelegram = () => ({ token: localStorage.getItem('fsp_telegram_token') || '', chat: localStorage.getItem('fsp_telegram_chat') || '' });
+
+function textoCombo(c) {
+  const legs = c.legs.map((l, i) => `${i + 1}. ${l.home}${l.away ? ' vs ' + l.away : ''}${l.date ? ` (${l.date})` : ''}\n   ${l.pick}${l.odds ? ' @' + (+l.odds).toFixed(2) : ''}`);
+  const prob = c.comboProb || (c.legs.every(l => l.prob > 0) ? c.legs.reduce((a, l) => a * l.prob, 1) : null);
+  return `🎯 ${c.legs.length > 1 ? 'Combinada de ' + c.legs.length : 'Apuesta sencilla'} · cuota ${(+c.comboOdds).toFixed(2)}\n\n${legs.join('\n')}`
+    + (prob ? `\n\nProbabilidad estimada: ${Math.round(prob * 100)}%` : '') + '\n\nNo es una garantía. Solo mayores de 18.';
+}
+// Solo aciertos: los montos no se publican.
+function textoResumen() {
+  const cerradas = (STATE.trackedCombos || []).filter(c => c.status === 'won' || c.status === 'lost');
+  const g = cerradas.filter(c => c.status === 'won').length;
+  if (!cerradas.length) return '';
+  return `📈 Mis estadísticas\n\nApuestas cerradas: ${cerradas.length}\nGanadas: ${g}\nPerdidas: ${cerradas.length - g}\nAcierto: ${Math.round(100 * g / cerradas.length)}%\nCuota promedio: ${(cerradas.reduce((a, c) => a + +c.comboOdds, 0) / cerradas.length).toFixed(2)}`;
+}
+
+async function enviarTelegram(texto) {
+  if (!texto) { showToast('Todavía no hay apuestas cerradas para publicar'); return; }
+  const { token, chat } = leerTelegram();
+  if (!token || !chat) { formularioTelegram(); return; }
+  if (!confirm(`¿Enviar a ${chat}?\n\n${texto}`)) return;
+  try {
+    const r = await (await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', body: new URLSearchParams({ chat_id: chat, text: texto }) })).json();
+    showToast(r.ok ? '✅ Enviado a Telegram' : '❌ Telegram: ' + r.description, 4000);
+  } catch (e) { showToast('❌ No se pudo conectar con Telegram'); }
+}
+
+function formularioTelegram() {
+  const { token, chat } = leerTelegram();
+  const campo = 'width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px;font-size:13px;margin-top:3px;box-sizing:border-box';
+  campoDe('matchModalBox').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">📨 Conectar Telegram</div>
+    <ol style="font-size:12px;color:var(--muted2);line-height:1.6;padding-left:18px">
+      <li>En Telegram abre <b>@BotFather</b>, escribe /newbot y copia la clave (token) que te da.</li>
+      <li>Crea tu canal público y agrega ese bot como administrador.</li>
+      <li>Pega aquí la clave y el nombre del canal, con @.</li>
+    </ol>
+    <label style="display:block;font-size:11px;color:var(--muted)">Clave del bot<input id="tgToken" type="password" autocomplete="off" style="${campo}" value="${escaparHtml(token)}"></label>
+    <label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">Canal<input id="tgChat" style="${campo}" placeholder="@micanal" value="${escaparHtml(chat)}"></label>
+    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarTelegram()">💾 Guardar</button>
+    ${token ? '<button class="combo-btn-secondary" style="width:100%;margin-top:8px" onclick="quitarTelegram()">Desconectar</button>' : ''}`;
+  campoDe('matchModal').style.display = 'flex';
+}
+function guardarTelegram() {
+  const token = campoDe('tgToken').value.trim(), chat = campoDe('tgChat').value.trim();
+  if (!/^\d+:[\w-]{30,}$/.test(token)) { showToast('Esa clave no parece de un bot de Telegram'); return; }
+  if (!/^(@\w{4,}|-?\d+)$/.test(chat)) { showToast('Escribe el canal con @, por ejemplo @micanal'); return; }
+  localStorage.setItem('fsp_telegram_token', token);
+  localStorage.setItem('fsp_telegram_chat', chat);
+  closeModal();
+  showToast('✅ Telegram conectado. Vuelve a tocar Enviar.');
+}
+function quitarTelegram() {
+  localStorage.removeItem('fsp_telegram_token');
+  localStorage.removeItem('fsp_telegram_chat');
+  closeModal();
+  showToast('Telegram desconectado');
+}
+
+// Sharpods no tiene conexión directa: se copia el texto y se abre la página.
+function paraSharpods(texto) {
+  navigator.clipboard?.writeText(texto).then(() => showToast('📋 Copiado: pégalo en Sharpods'), () => showToast('No se pudo copiar'));
+  window.open('https://app.sharpods.com/', '_blank', 'noopener');
+}
+
 // ── Copia de seguridad ───────────────────────────────────────
 // No incluye las claves de Gemini ni de OddsPapi.
 async function descargarDatos() {
@@ -7562,7 +7656,8 @@ function renderComboHistory() {
         <button class="combo-btn-primary" style="flex:1" onclick="resolveCombo('${c.id}','won')">🟢 Se cumplió</button>
         <button class="auth-btn danger" style="flex:1;margin-top:0;padding:7px" onclick="resolveCombo('${c.id}','lost')">🔴 No se cumplió</button>
       ` : `<span style="font-size:11px;font-weight:700;color:var(--muted2)">${ESTADOS[c.status] || ''}</span>`}
-      <button class="combo-btn-secondary" style="margin-left:auto" onclick="editarApuesta('${c.id}')">✏️ Monto y casa</button>
+      <button class="combo-btn-secondary" style="margin-left:auto" onclick="enviarTelegram(textoCombo(STATE.trackedCombos.find(x => x.id === '${c.id}')))">📨 Telegram</button>
+      <button class="combo-btn-secondary" onclick="editarApuesta('${c.id}')">✏️ Monto y casa</button>
       <button onclick="if(confirm('¿Quitar esta apuesta del historial?'))deleteTrackedCombo('${c.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;text-decoration:underline">Quitar</button>
     </div>
   </div>`;
@@ -7582,6 +7677,8 @@ function renderComboHistory() {
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <button class="combo-btn-primary" onclick="nuevaApuesta()">🧾 Anotar apuesta</button>
+      <button class="combo-btn-secondary" onclick="enviarTelegram(textoResumen())">📈 Publicar mi acierto</button>
+      <button class="combo-btn-secondary" onclick="formularioTelegram()">⚙️ Telegram</button>
       <button class="combo-btn-secondary" onclick="descargarDatos()">⬇️ Guardar copia</button>
       <button class="combo-btn-secondary" onclick="document.getElementById('apArchivo').click()">⬆️ Cargar copia</button>
       <input id="apArchivo" type="file" style="display:none" onchange="cargarDatos(this)">
