@@ -5908,25 +5908,129 @@ function porQue({ f, pick: p }) {
   return lineas.join('<br>') + htmlCruces(f, p) + htmlAlertas(alertasDe(f, p));
 }
 
-// Los últimos partidos entre los dos equipos y si la opción se habría dado.
-function htmlCruces(f, p) {
-  const cruces = partidosDe(f.home).filter(m => m.HomeTeam === f.away || m.AwayTeam === f.away).slice(0, 4);
+// ── Validación: los partidos que respaldan una opción ────────
+// Partidos ya jugados que se pueden tocar para ver su detalle.
+const VISTOS = [], IDX_VISTOS = new Map();
+function refMatch(m) {
+  if (!IDX_VISTOS.has(m)) IDX_VISTOS.set(m, VISTOS.push(m) - 1);
+  return IDX_VISTOS.get(m);
+}
+
+// Abre el detalle de un partido y deja cómo volver a la ventana anterior.
+function verPartido(n) {
+  const modal = document.getElementById('matchModal'), box = document.getElementById('matchModalBox');
+  const previo = modal.style.display === 'flex' ? [...box.childNodes] : null, alto = box.scrollTop;
+  showMatchModal(VISTOS[n]);
+  box.scrollTop = 0;
+  if (!previo) return;
+  const b = document.createElement('button');
+  b.className = 'combo-btn-secondary';
+  b.style.cssText = 'width:100%;justify-content:center;margin-top:14px';
+  b.textContent = '← Volver';
+  b.onclick = () => { box.replaceChildren(...previo); box.scrollTop = alto; };
+  box.appendChild(b);
+}
+
+// Qué pasó en el partido m con la opción p. equipo: de quién es la racha.
+function valorDe(f, p, m, equipo) {
+  if (p.market === '1x2') {
+    const ganador = m.FTR === 'H' ? m.HomeTeam : m.FTR === 'A' ? m.AwayTeam : null;
+    const txt = ganador ? 'Ganó ' + ganador : 'Empate';
+    if (p.label.includes('Empate')) return { txt, ok: !ganador };
+    const elegido = p.label.includes(f.home) ? f.home : f.away;
+    const jugo = m.HomeTeam === elegido || m.AwayTeam === elegido;
+    return { txt, ok: jugo ? ganador === elegido : !!ganador && ganador !== equipo };
+  }
   const l = lecturaPick(p);
-  const filas = cruces.map(m => {
-    let dato = '', ok = null;
-    if (l && l.mk.ok(m)) {
-      ok = l.cumple(m);
-      if (p.market !== 'goals') dato = p.market === 'btts' ? (l.mk.total(m) ? 'ambos marcaron' : 'no marcaron ambos') : `${l.mk.total(m)} ${l.mk.nombre.toLowerCase()}`;
-    } else if (p.market === '1x2') {
-      const ganador = m.FTR === 'H' ? m.HomeTeam : m.FTR === 'A' ? m.AwayTeam : null;
-      ok = p.label.includes('Empate') ? !ganador : ganador === (p.label.includes(f.home) ? f.home : f.away);
-    }
-    return `<div style="display:flex;gap:8px;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border)">
-      <span style="color:var(--muted)">${m.Date.split('-').reverse().join('/')}</span>
-      <span style="flex:1;color:var(--text)">${m.HomeTeam} <b>${m.FTHG}-${m.FTAG}</b> ${m.AwayTeam}${dato ? ` · ${dato}` : ''}</span>
-      <span>${ok == null ? '' : ok ? '✅' : '❌'}</span></div>`;
+  if (!l || !l.mk.ok(m)) return { txt: 'Sin dato', ok: null };
+  const t = l.mk.total(m);
+  return { txt: p.market === 'btts' ? (t ? 'Ambos marcaron' : 'No marcaron ambos') : `${t} ${l.mk.nombre.toLowerCase()}`, ok: l.cumple(m) };
+}
+
+const marcaDe = ok => ok == null ? '' : ok ? '✅' : '❌';
+const crucesDe = f => partidosDe(f.home).filter(m => m.HomeTeam === f.away || m.AwayTeam === f.away);
+
+function filasValidacion(f, p, lista, equipo) {
+  return lista.map(m => {
+    const v = valorDe(f, p, m, equipo);
+    return `<div onclick="event.stopPropagation();verPartido(${refMatch(m)})" style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:6px;cursor:pointer">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
+        <span style="color:var(--text)">${m.HomeTeam} <b>${m.FTHG}-${m.FTAG}</b> ${m.AwayTeam}</span>
+        <span style="color:var(--muted);font-size:10px;white-space:nowrap">${fechaCorta(m.Date)}</span>
+      </div>
+      <div style="margin-top:4px;font-size:14px;font-weight:900;color:var(--text)">${marcaDe(v.ok)} ${v.txt}</div>
+    </div>`;
   }).join('');
+}
+
+function htmlCruces(f, p) {
+  const filas = filasValidacion(f, p, crucesDe(f).slice(0, 4), f.home);
   return `<div style="margin-top:6px;font-size:11px"><b style="color:var(--text)">Últimos entre ellos</b>${filas || '<div style="color:var(--muted)">No se han enfrentado en las temporadas cargadas.</div>'}</div>`;
+}
+
+function mostrarValidacion({ f, pick: p }, volver) {
+  const bloque = (titulo, lista, equipo) => {
+    const datos = lista.map(m => valorDe(f, p, m, equipo)).filter(v => v.ok != null);
+    return `<div style="margin-top:14px;display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--text)">
+        <span>${titulo}</span><span style="color:var(--accent)">${datos.length ? `${datos.filter(v => v.ok).length} de ${datos.length}` : ''}</span></div>
+      <div style="margin-top:6px">${filasValidacion(f, p, lista, equipo) || '<div style="font-size:11px;color:var(--muted)">No hay partidos en las temporadas cargadas.</div>'}</div>`;
+  };
+  const paga = p.casa ? `${MI_CASA} paga <b>${p.casa.toFixed(2)}</b> · mínimo que conviene ${p.justa.toFixed(2)} ${p.casa * p.prob > 1 && !p.raro ? '✅' : '❌'}` : `Acéptala solo si te pagan <b>${minimoDe(p).toFixed(2)}</b> o más.`;
+  const box = document.getElementById('matchModalBox');
+  box.innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:11px;color:var(--muted)">${nombreMercado(p)} · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
+    <div style="font-size:17px;font-weight:800;color:var(--text);margin:4px 0">${f.home} vs ${f.away}</div>
+    <div style="font-size:13px;color:var(--accent2);font-weight:700">${p.label}</div>
+    <div style="font-family:var(--font-display);font-size:26px;font-weight:900;color:var(--accent)">${Math.round(p.prob * 100)}% <span style="font-size:11px;color:var(--muted);font-weight:500">estimado</span></div>
+    <div style="font-size:12px;color:var(--muted2)">${paga}</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:4px">Toca cualquier partido para ver todas sus estadísticas.</div>
+    ${bloque('Entre ellos', crucesDe(f).slice(0, 10), f.home)}
+    ${bloque(`Últimos de ${f.home} en casa`, partidosDe(f.home).filter(m => m.HomeTeam === f.home).slice(0, 8), f.home)}
+    ${bloque(`Últimos de ${f.away} de visita`, partidosDe(f.away).filter(m => m.AwayTeam === f.away).slice(0, 8), f.away)}
+    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:12px" onclick="abrirAnalisis(refPartido(VALIDANDO.f)${volver == null ? '' : ', ' + volver})">📊 Análisis completo del partido</button>
+    ${volver == null ? '' : `<button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:8px" onclick="openComboDetail(${volver})">← Volver a la combinada</button>`}`;
+  VALIDANDO = { f, pick: p };
+  box.scrollTop = 0;
+  document.getElementById('matchModal').style.display = 'flex';
+}
+let VALIDANDO = null;
+const validarPierna = (idx, li) => mostrarValidacion(COMBO_CARD_DATA[idx].detalle[li], idx);
+
+// ── La mejor opción de cada mercado ──────────────────────────
+// Si la casa paga más de lo justo, gana la de mayor ventaja (sin apuestas muy
+// improbables: son las que más pierden). Si ninguna, la más probable.
+let MEJORES = [];
+const NOMBRE_MEJOR = { '1x2': 'Ganador (1X2)', goals: 'Goles', btts: 'Ambos marcan', corners: 'Córners', cards: 'Tarjetas', shotsOn: 'Tiros a puerta', shots: 'Tiros', fouls: 'Faltas' };
+function htmlMejores(fixtures, mercado) {
+  const todas = fixtures.flatMap(f => candidatos(f).filter(p => !p.flojo && !p.quitada && !p.raro).map(pick => ({ f, pick })));
+  MEJORES = Object.keys(NOMBRE_MEJOR).filter(mk => mercado === 'all' || mercado === 'stats' || mercado === mk).map(mk => {
+    const del = todas.filter(x => x.pick.market === mk);
+    const ventaja = x => x.pick.casa * x.pick.prob - 1;
+    const conValor = del.filter(x => x.pick.casa >= MIN_COMBO_ODDS && x.pick.prob >= 0.45 && ventaja(x) > 0).sort((a, b) => ventaja(b) - ventaja(a))[0];
+    const probable = del.filter(x => x.pick.prob >= 0.5 && x.pick.prob <= 1 / MIN_COMBO_ODDS).sort((a, b) => b.pick.prob - a.pick.prob)[0];
+    const x = conValor || probable;
+    return x && { ...x, mk, conValor: !!conValor };
+  }).filter(Boolean);
+  if (!MEJORES.length) return '';
+  const fila = (x, i) => {
+    const p = x.pick;
+    const veredicto = x.conValor
+      ? `<span style="color:var(--green);font-weight:800">✅ Conviene: ${MI_CASA} paga ${p.casa.toFixed(2)}</span> · apuesta máximo ${(25 * (p.casa * p.prob - 1) / (p.casa - 1)).toFixed(1)}% de tu base`
+      : p.casa ? `❌ ${MI_CASA} paga ${p.casa.toFixed(2)}; solo conviene desde ${p.justa.toFixed(2)}`
+      : `Acéptala solo si pagan ${minimoDe(p).toFixed(2)} o más`;
+    return `<div onclick="mostrarValidacion(MEJORES[${i}])" style="padding:8px 0;border-top:1px solid var(--border);cursor:pointer;font-size:12px">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:var(--text)">${NOMBRE_MEJOR[x.mk]}</b><b style="color:var(--accent)">${Math.round(p.prob * 100)}%</b></div>
+      <div style="color:var(--accent2);font-weight:700">${p.label}</div>
+      <div style="color:var(--muted)">${x.f.home} vs ${x.f.away} · ${x.f.date} ${x.f.time || ''}</div>
+      <div style="color:var(--muted2);font-size:11px">${veredicto}</div>
+    </div>`;
+  };
+  return `<div class="td-card" style="margin:0 0 14px">
+    <div style="font-size:13px;font-weight:800;color:var(--text)">🏅 La mejor de cada mercado</div>
+    <div style="font-size:10px;color:var(--muted);margin:4px 0 6px">Toca una para validarla. La ventaja en córners, tarjetas y ambos marcan no se ha podido probar con historial.</div>
+    ${MEJORES.map(fila).join('')}
+  </div>`;
 }
 
 function panelApuesta(picks) {
@@ -6907,6 +7011,7 @@ function htmlBestCombos(fixtures) {
     <div class="chart-box-header"><div class="chart-box-title">🎯 Mejores combinadas</div></div>
     ${filterPills}
     ${panelApuesta(picks)}
+    ${htmlMejores(COMBO_FIXTURES, marketFilter)}
     <div style="font-size:11px;color:var(--muted);margin-bottom:10px">
       Las opciones de abajo son de cuota ${MIN_COMBO_ODDS.toFixed(2)} o más. Escribe la cuota de ${MI_CASA} para saber si conviene. No es una garantía.
     </div>
@@ -6994,12 +7099,12 @@ function openComboDetail(idx) {
       <button class="combo-btn-secondary" onclick="paraSharpods(textoCombo(COMBO_CARD_DATA[${idx}]))">📋 Copiar para Sharpods</button>
     </div>
     <div style="padding-bottom:8px">
-    ${c.legs.map((l, li) => `<div style="font-size:12.5px;color:var(--text);padding:8px 0;border-top:1px solid var(--border);cursor:pointer" onclick="abrirAnalisis(refPartido(COMBO_CARD_DATA[${idx}].detalle[${li}].f), ${idx})">
+    ${c.legs.map((l, li) => `<div style="font-size:12.5px;color:var(--text);padding:8px 0;border-top:1px solid var(--border);cursor:pointer" onclick="validarPierna(${idx},${li})">
       <b>🔍 ${l.home} vs ${l.away}</b><br>
       <span style="color:var(--muted);font-size:11px">${l.league} · ${l.date}</span><br>
       <span style="color:var(--accent2)">${l.pick}</span>${l.odds ? ` <span style="font-family:var(--font-mono);color:var(--accent)">@${(+l.odds).toFixed(2)}</span>` : l.minima ? ` <b style="color:var(--accent)">pide ${(+l.minima).toFixed(2)} o más</b>` : ''}
       <div style="font-size:11px;color:var(--muted2);margin-top:4px;line-height:1.5">${c.detalle ? porQue(c.detalle[li]) : ''}</div>
-      <div style="font-size:9px;color:var(--muted);margin-top:3px">Toca para ver el análisis completo del partido</div>
+      <div style="font-size:9px;color:var(--muted);margin-top:3px">👆 Toca para validar: últimos partidos y análisis completo</div>
     </div>`).join('')}
     <div style="border-top:1px solid var(--border2);padding:10px 0">
       <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px">🤖 ¿Por qué esta combinada?</div>
@@ -7825,7 +7930,7 @@ function openTopDetail(key, i) {
     : `Promedio entre ellos: ${(stats.reduce((a, t) => a + t.v, 0) / stats.length).toFixed(1)}` +
       (key === 'over25' ? ` · Over 2.5 en ${stats.filter(t => t.ok).length} de ${stats.length}` : '');
 
-  const filas = TOP_H2H.map((m, j) => `<div onclick="showMatchModal(TOP_H2H[${j}])" style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:8px;cursor:pointer">
+  const filas = TOP_H2H.map((m, j) => `<div onclick="verPartido(refMatch(TOP_H2H[${j}]))" style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:8px;cursor:pointer">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
         <span style="color:var(--text)">${m.HomeTeam} <b>${m.FTHG}-${m.FTAG}</b> ${m.AwayTeam}</span>
         <span style="color:var(--muted);font-size:10px;white-space:nowrap">${m.Date}</span>
