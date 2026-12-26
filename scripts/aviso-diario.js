@@ -49,7 +49,7 @@ async function main() {
   if (topic) {
     const res = await fetch('https://ntfy.sh/' + encodeURIComponent(topic), {
       method: 'POST',
-      headers: { Title: 'Football Stats: cuotas de hoy', Tags: 'soccer' },
+      headers: { Title: 'DS Bet: cuotas de hoy', Tags: 'soccer' },
       body: mensaje
     });
     if (!res.ok) throw new Error('ntfy respondió HTTP ' + res.status);

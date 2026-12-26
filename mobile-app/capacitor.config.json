@@ -1,12 +1,12 @@
 {
   "appId": "com.seanbaace.footballstats",
-  "appName": "Football Stats Pro",
+  "appName": "DS Bet Intelligence",
   "webDir": "www",
-  "backgroundColor": "#0a101c",
+  "backgroundColor": "#07152B",
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 600,
-      "backgroundColor": "#0a101c",
+      "backgroundColor": "#07152B",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false,
@@ -15,7 +15,7 @@
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0a101c",
+      "backgroundColor": "#07152B",
       "overlaysWebView": false
     }
   }

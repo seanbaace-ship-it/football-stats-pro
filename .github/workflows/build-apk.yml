@@ -90,7 +90,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Football Stats Pro (build automático)
+          name: DS Bet Intelligence (build automático)
           body: APK generado automáticamente desde el último push a main. Descárgalo e instálalo en tu celular Android.
           files: ${{ steps.apk.outputs.path }}
           prerelease: true
