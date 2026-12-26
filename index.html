@@ -353,6 +353,19 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .sb-item.active{background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.2);color:var(--accent)}
 .sb-item .icon{width:18px;text-align:center;font-size:14px}
 .sb-item .icon svg{width:17px;height:17px;display:block;margin:0 auto}
+.ds-nav{display:none}
+@media(max-width:960px){
+  .ds-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:300;background:var(--surface);border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .ds-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-family:var(--font-body);font-size:10px;font-weight:600;cursor:pointer;padding:4px 0;min-height:44px}
+  .ds-nav button.activo{color:var(--accent)}
+  .ds-nav svg{width:20px;height:20px}
+  .main{padding-bottom:90px!important}
+  #barraArmado{bottom:76px!important}
+  .global-top-card{min-width:0;overflow:hidden}
+}
+@media(max-width:500px){
+  .global-top-grid{grid-template-columns:minmax(0,1fr)!important}
+}
 .sb-divider{height:1px;background:var(--border);margin:6px 4px}
 .sb-mini-label{font-size:10px;color:var(--muted);padding:4px 10px}
 .team-filter-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-family:var(--font-body);font-size:12px;margin-bottom:6px;outline:none}
@@ -945,22 +958,30 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v5h-5"/></svg></span>
       <span>Actualizar versión<span id="versionApp" style="display:block;font-size:10px;color:var(--muted)">Versión web</span></span>
     </div>
-    <div class="sb-section">Vistas</div>
+    <div class="sb-section">Principal</div>
+    <div class="sb-item active" data-page="dashboard" onclick="setPage('dashboard',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span> Dashboard</div>
     <div class="sb-item" data-page="fixtures" onclick="setPage('fixtures',this)">
       <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span> Próximos Partidos
       <span class="fixture-badge" id="fixtureBadge" style="display:none"></span>
     </div>
-    <div class="sb-item active" data-page="dashboard" onclick="setPage('dashboard',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span> Dashboard</div>
-    <div class="sb-item" data-page="ranking" onclick="setPage('ranking',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v7M8 21h8"/></svg></span> Clasificación</div>
+    <div class="sb-section">Cuotas y valor</div>
+    <div class="sb-item" data-page="cuotas" onclick="setPage('cuotas',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span> Análisis de cuotas</div>
+    <div class="sb-item" data-page="value" onclick="setPage('value',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z"/></svg></span> Value Betting</div>
+    <div class="sb-section">Mi dinero</div>
+    <div class="sb-item" data-page="bankroll" onclick="setPage('bankroll',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/></svg></span> Bankroll</div>
+    <div class="sb-item" data-page="combos" onclick="setPage('combos',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/></svg></span> Historial</div>
+    <div class="sb-section">Análisis deportivo</div>
+    <div class="sb-item" data-page="analysis" onclick="setPage('analysis',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4 8h5M4 12h5M6 16h3M15 8h5M15 12h3M15 16h5"/></svg></span> Análisis Partido</div>
     <div class="sb-item" data-page="teams" onclick="setPage('teams',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6 6 0 0 1 3 5.5"/></svg></span> Equipos</div>
     <div class="sb-item" data-page="matches" onclick="setPage('matches',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span> Partidos</div>
-    <div class="sb-item" data-page="analysis" onclick="setPage('analysis',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4 8h5M4 12h5M6 16h3M15 8h5M15 12h3M15 16h5"/></svg></span> Análisis Partido</div>
-    <div class="sb-item" data-page="trends" onclick="setPage('trends',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span> Tendencias</div>
+    <div class="sb-item" data-page="ranking" onclick="setPage('ranking',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v7M8 21h8"/></svg></span> Clasificación</div>
     <div class="sb-item" data-page="scorers" onclick="setPage('scorers',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V3M19 21v-7"/></svg></span> Rankings</div>
-    <div class="sb-item" data-page="predictor" onclick="setPage('predictor',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span> IA Predictor</div>
-    <div class="sb-item" data-page="combos" onclick="setPage('combos',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/></svg></span> Historial de combinadas</div>
+    <div class="sb-item" data-page="trends" onclick="setPage('trends',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span> Tendencias</div>
     <div class="sb-item" data-page="homeaway" onclick="setPage('homeaway',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span> Localía</div>
+    <div class="sb-item" data-page="predictor" onclick="setPage('predictor',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span> IA Predictor</div>
     <div class="sb-item" data-page="alerts" onclick="setPage('alerts',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/></svg></span> Alertas</div>
+    <div class="sb-section">Ajustes</div>
+    <div class="sb-item" data-page="config" onclick="setPage('config',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span> Configuración</div>
     <div class="sb-item" data-page="update" onclick="setPage('update',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span> Actualizar datos</div>
     <div class="sb-divider"></div>
     <div class="sb-section">Filtrar liga</div>
@@ -979,6 +1000,7 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
     </div>
   </nav>
   <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+  <nav class="ds-nav" aria-label="Accesos principales"><button data-ir="dashboard" class="activo" onclick="setPage('dashboard', document.querySelector('.sb-item[data-page=dashboard]'))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Inicio</span></button><button data-ir="fixtures" class="" onclick="setPage('fixtures', document.querySelector('.sb-item[data-page=fixtures]'))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Partidos</span></button><button data-ir="value" class="" onclick="setPage('value', document.querySelector('.sb-item[data-page=value]'))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z"/></svg><span>Value</span></button><button data-ir="bankroll" class="" onclick="setPage('bankroll', document.querySelector('.sb-item[data-page=bankroll]'))"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 10h18"/></svg><span>Bankroll</span></button><button onclick="toggleSidebar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menú</span></button></nav>
 
   <!-- MAIN -->
   <main class="main">
@@ -1008,6 +1030,7 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
 
 
       <!-- KPIs -->
+      <div id="dsResumen" style="display:flex;flex-direction:column;gap:18px"></div>
       <div class="kpi-grid" id="kpiGrid"></div>
 
       <!-- Row 1: Resultados + Over 2.5 -->
@@ -1141,7 +1164,7 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
 
       <div class="guide-card">
         <div class="guide-title">Opción A — Cargar Excel directamente (.xlsx)</div>
-        <div class="guide-sub">Haz clic en el botón del header "📊 Cargar Excel" y selecciona tu archivo <strong>Estadistica.xlsx</strong>. El sistema lo leerá automáticamente usando SheetJS sin necesidad de Python.</div>
+        <div class="guide-sub">Haz clic en el botón del header "Cargar Excel" y selecciona tu archivo <strong>Estadistica.xlsx</strong>. El sistema lo leerá automáticamente usando SheetJS sin necesidad de Python.</div>
         <div class="drop-zone">
           <input type="file" id="xlsxInput2" accept=".xlsx,.xls" onchange="loadExcel(this)" style="display:none">
           <label for="xlsxInput2">📂 Haz clic aquí para seleccionar Estadistica.xlsx</label>
@@ -1336,7 +1359,7 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
       <!-- AI Button + Response -->
       <div id="predAiSection" style="display:none">
         <button class="btn-ai" id="predAiBtn" onclick="runAIPredictor()">
-          🤖 Analizar partido con IA (Gemini)
+          Analizar partido con IA (Gemini)
         </button>
         <div id="predAiResponse"></div>
       </div>
@@ -1349,7 +1372,7 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
     <section class="page" id="page-combos">
       <div class="section-header">
         <div>
-          <div class="section-title">Historial de <span>combinadas</span></div>
+          <div class="section-title">Historial de <span>apuestas</span></div>
           <div class="section-sub">Anota tu base, cada apuesta y su resultado para controlar tu plata</div>
         </div>
       </div>
@@ -1448,10 +1471,30 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
 
 
     <!-- PROXIMOS PARTIDOS -->
+    <section class="page" id="page-cuotas">
+      <div class="section-header"><div><div class="section-title">Análisis de <span>cuotas</span></div><div class="section-sub">Probabilidad implícita y estimada, cuota justa, edge y valor esperado de cada mercado</div></div></div>
+      <div id="dsCuotas" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+
+    <section class="page" id="page-value">
+      <div class="section-header"><div><div class="section-title">Value <span>Betting</span></div><div class="section-sub">Las opciones donde la cuota paga más de lo que debería, según el cálculo</div></div></div>
+      <div id="dsValor" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+
+    <section class="page" id="page-bankroll">
+      <div class="section-header"><div><div class="section-title">Mi <span>Bankroll</span></div><div class="section-sub">Capital, unidades, stake recomendado y riesgo</div></div></div>
+      <div id="dsBankroll" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+
+    <section class="page" id="page-config">
+      <div class="section-header"><div><div class="section-title">Configuración <span></span></div><div class="section-sub">Preferencias, parámetros de riesgo, fuentes y copia de tus datos</div></div></div>
+      <div id="dsConfig" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+
     <section class="page" id="page-fixtures">
       <div class="section-header">
         <div>
-          <div class="section-title">Proximos <span>Partidos</span></div>
+          <div class="section-title">Próximos <span>Partidos</span></div>
           <div class="section-sub">Sube tu Excel con los fixtures y obtiene el Top 10 de estadisticas por partido</div>
         </div>
       </div>
@@ -1464,12 +1507,12 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
           <div style="font-size:11px;color:var(--muted);margin-bottom:8px">¿La fuente automática no trae un partido, o está caída? Agrégalo tú mismo buscando liga y equipos, con tus propias cuotas.</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="combo-btn-secondary" onclick="openManualFixtureModal()">➕ Agregar partido a mano</button>
-            <button class="combo-btn-secondary" onclick="exportManualFixturesExcel()">⬇️ Descargar Excel</button>
+            <button class="combo-btn-secondary" onclick="openManualFixtureModal()">Agregar partido a mano</button>
+            <button class="combo-btn-secondary" onclick="exportManualFixturesExcel()">Descargar Excel</button>
             <input type="file" id="manualFixturesXlsx" accept=".xlsx,.xls" onchange="importManualFixturesExcel(this)" style="display:none">
-            <button class="combo-btn-secondary" onclick="document.getElementById('manualFixturesXlsx').click()">⬆️ Cargar Excel</button>
+            <button class="combo-btn-secondary" onclick="document.getElementById('manualFixturesXlsx').click()">Cargar Excel</button>
           </div>
-          <div style="font-size:10px;color:var(--muted);margin-top:6px">Descarga tus partidos manuales a Excel para editar cuotas ahí y volver a cargarlos, o edítalos directo en la app con el ✏️ de cada partido.</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px">Descarga tus partidos manuales a Excel para editar cuotas ahí y volver a cargarlos, o edítalos directo en la app con el de cada partido.</div>
         </div>
       </div>
       <div class="chart-grid-2" style="margin-bottom:16px">
@@ -1535,7 +1578,7 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
 <!-- API KEY MODAL -->
 <div id="apikeyModal" class="apikey-modal-overlay" style="display:none" onclick="if(event.target===this)closeApiKeyModal()">
   <div class="apikey-modal">
-    <div class="apikey-modal-title">🤖 Clave de IA (Google Gemini)</div>
+    <div class="apikey-modal-title">Clave de IA (Google Gemini)</div>
     <div class="apikey-modal-sub">Se guarda solo en este navegador — nunca se sube al repositorio ni la ve nadie más. La necesitas para usar el análisis con IA.</div>
     <div id="apikeyCurrentStatus" class="apikey-status-row"></div>
     <div class="apikey-input-wrap">
@@ -1797,6 +1840,7 @@ function renderAll() {
   const data = filtered(lg);
   updateKPIs(data, lg);
   renderCharts(data, lg);
+  programarDS();
   document.getElementById('dashSub').textContent =
     (lg === 'all' ? 'Todas las ligas' : lg) + ' · ' + data.length.toLocaleString() + ' partidos';
 }
@@ -2478,9 +2522,9 @@ function renderFixtureCardV8(fixture, idx) {
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <span class="fixture-league" style="margin:0">${fixture.league||'Sin liga'}</span>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">
-        <button onclick="event.stopPropagation();abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))" style="background:var(--accent);border:none;color:var(--bg);font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-body)">💲 Cuotas</button>
-        ${fixture.time?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">🕐 ${fixture.time}</span>`:''}
-        ${fixture.date?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">📅 ${fixture.date}</span>`:''}
+        <button onclick="event.stopPropagation();abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))" style="background:var(--accent);border:none;color:var(--bg);font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--font-body)">Cuotas</button>
+        ${fixture.time?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">${fixture.time}</span>`:''}
+        ${fixture.date?`<span style="font-size:11px;color:var(--muted2);background:var(--surface2);padding:2px 8px;border-radius:8px">${fixture.date}</span>`:''}
         ${fixture.manual?`<span title="Agregado a mano" style="font-size:11px;color:var(--accent);background:rgba(var(--accent-rgb),.1);padding:2px 8px;border-radius:8px">✍️ manual</span>
         <button onclick="event.stopPropagation();openManualFixtureModal('${fixture.id}')" title="Editar este partido y sus cuotas" style="background:none;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:var(--font-body);transition:.15s" onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">✏️</button>
         <button onclick="event.stopPropagation();deleteManualFixture('${fixture.id}')" title="Quitar este partido manual" style="background:none;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:var(--font-body);transition:.15s" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">🗑️</button>`:''}
@@ -2532,11 +2576,11 @@ function renderFixtureCardV8(fixture, idx) {
       }
       <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
         <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <button class="combo-btn-primary" style="flex:1;min-width:150px" onclick="abrirAnalisis(refPartido(FIXTURE_CARD_DATA[${idx}]))">📊 Análisis completo</button>
-          <button class="combo-btn-secondary" style="flex:1;min-width:150px;justify-content:center" onclick="abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))">💲 Ver y cambiar cuotas</button>
+          <button class="combo-btn-primary" style="flex:1;min-width:150px" onclick="abrirAnalisis(refPartido(FIXTURE_CARD_DATA[${idx}]))">Análisis completo</button>
+          <button class="combo-btn-secondary" style="flex:1;min-width:150px;justify-content:center" onclick="abrirCuotas(refPartido(FIXTURE_CARD_DATA[${idx}]))">Ver y cambiar cuotas</button>
         </div>
         <button class="btn-ai" id="${aiBtnId}" onclick="runFixtureAI('${aiBtnId}','${aiPanelId}',${idx})">
-          🤖 Analizar con IA (Gemini) — picks detallados
+          Analizar con IA (Gemini) — picks detallados
         </button>
         <div id="${aiPanelId}"></div>
       </div>
@@ -2613,6 +2657,7 @@ async function injectBadges(idx, homeTeam, awayTeam, league) {
 let FIXTURE_CARD_DATA = [];
 
 function renderFixturePageV9() {
+  programarDS();
   const el = document.getElementById('fixtureMainContent');
   if (!el) return;
   updateFixtureBadge();
@@ -2684,7 +2729,7 @@ function renderFixturePageV9() {
 
       <!-- Fila Liga -->
       <div class="fixture-filter-row">
-        <span class="fixture-filter-label">🏆 Liga</span>
+        <span class="fixture-filter-label">Liga</span>
         <div class="fixture-filter-pills">
           <button class="fixture-filter-pill ${ligas.length?'':'active'}"
                   onclick="fixtureFilterByLeague('')">
@@ -2707,7 +2752,7 @@ function renderFixturePageV9() {
 
     if (datesForFilter.length > 1) {
       html += `<div class="fixture-filter-row">
-        <span class="fixture-filter-label">📅 Fecha</span>
+        <span class="fixture-filter-label">Fecha</span>
         <div class="fixture-filter-pills">
           <button class="fixture-filter-pill ${filterDate===''?'active':''}"
                   onclick="fixtureFilterByDate('')">
@@ -2741,10 +2786,10 @@ function renderFixturePageV9() {
     // Indicador de filtros activos
     if (filterLeague || filterDate || filtroHora) {
       html += `<div class="fixture-filter-active">
-        <span>🔍 Filtros activos:</span>
+        <span>Filtros activos:</span>
         ${filterLeague ? `<span class="fixture-active-tag">${filterLeague} <button onclick="fixtureFilterByLeague('')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
         ${filterDate   ? `<span class="fixture-active-tag">${filterDate} <button onclick="fixtureFilterByDate('')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
-        ${filtroHora ? `<span class="fixture-active-tag">🕐 ${filtroHora} <button onclick="fixtureFilterByTime('','')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
+        ${filtroHora ? `<span class="fixture-active-tag">${filtroHora} <button onclick="fixtureFilterByTime('','')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:11px;padding:0;margin-left:2px">✕</button></span>` : ''}
         <button onclick="limpiarFiltrosFixtures()"
           style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;text-decoration:underline;font-family:var(--font-body)">
           Limpiar filtros
@@ -3106,9 +3151,9 @@ function renderTeamProfile(stats, team, role, color) {
   const roleLabel = role === 'home' ? 'Local' : 'Visitante';
   const rows = [
     { label: '⚽ Goles promedio', val: stats.avgGf.toFixed(2), sub: `${stats.gf} totales · ${stats.avgGa.toFixed(2)} en contra` },
-    { label: '🕐 Goles 1er Tiempo', val: stats.avgGf1T.toFixed(2), sub: `${(stats.htGf)} totales en 1T` },
+    { label: 'Goles 1er Tiempo', val: stats.avgGf1T.toFixed(2), sub: `${(stats.htGf)} totales en 1T` },
     { label: '🕑 Goles 2do Tiempo', val: stats.avgGf2T.toFixed(2), sub: `${(stats.gf - stats.htGf)} totales en 2T` },
-    { label: '🎯 Tiros promedio', val: stats.avgShots.toFixed(2), sub: `${stats.avgShotsOn.toFixed(2)} a puerta` },
+    { label: 'Tiros promedio', val: stats.avgShots.toFixed(2), sub: `${stats.avgShotsOn.toFixed(2)} a puerta` },
     { label: '⛳ Corners promedio', val: stats.avgCorn.toFixed(2), sub: '' },
     { label: '🦵 Faltas promedio', val: stats.avgFouls.toFixed(2), sub: '' },
     { label: '🟨 Amarillas prom.', val: stats.avgYellow.toFixed(2), sub: '' },
@@ -3308,7 +3353,7 @@ const THEME_SWATCH_BG = {
 };
 function openThemePicker() {
   const actual = FSPTema.actual();
-  const swatch = t => `<button onclick="FSPTema.aplicar('${t.id}');closeModal();showToast('🎨 Tema ${t.nombre} activado')"
+  const swatch = t => `<button onclick="FSPTema.aplicar('${t.id}');closeModal();showToast('Tema ${t.nombre} activado')"
       style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border-radius:10px;cursor:pointer;font-family:var(--font-body);
              background:${t.id===actual?'var(--surface2)':'none'};border:1px solid ${t.id===actual?'var(--accent)':'var(--border)'}"
       onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='${t.id===actual?'var(--accent)':'var(--border)'}'">
@@ -3321,7 +3366,7 @@ function openThemePicker() {
 
   document.getElementById('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🎨 Elegir tema</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Elegir tema</div>
     <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:14px">Cómo quieres ver la app</div>
     <div style="display:flex;flex-direction:column;gap:8px">${FSPTema.TEMAS.map(swatch).join('')}</div>`;
   document.getElementById('matchModal').style.display = 'flex';
@@ -3378,7 +3423,7 @@ function toggleFavorite(team) {
   const idx = STATE.favorites.indexOf(team);
   if (idx === -1) {
     STATE.favorites.push(team);
-    showToast(`⭐ ${team} agregado a favoritos`);
+    showToast(`${team} agregado a favoritos`);
   } else {
     STATE.favorites.splice(idx, 1);
     showToast(`${team} eliminado de favoritos`);
@@ -3396,7 +3441,7 @@ function renderFavorites() {
   }
   el.innerHTML = STATE.favorites.map(t =>
     `<div class="fav-chip" onclick="selectTeam('${t.replace(/'/g,"\\'")}')">
-      ⭐ <span>${t}</span>
+      <span>${t}</span>
       <span class="remove" onclick="event.stopPropagation();toggleFavorite('${t.replace(/'/g,"\\'")}')">✕</span>
     </div>`
   ).join('');
@@ -3445,7 +3490,7 @@ Generado por DS Bet Intelligence
   a.download = `DSBet_${lg.replace(/\s/g,'_')}_${date.replace(/\//g,'-')}.txt`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast('⬇️ Exportación descargada');
+  showToast('Exportación descargada');
 }
 
 function buildTextRanking(lg) {
@@ -3680,7 +3725,7 @@ const lg = STATE.league;
       </div>
       <span class="streak-badge streak-${streak.type}">Racha: ${streak.count}${streak.type==='W'?'V':streak.type==='D'?'E':'D'}</span>
       <button class="fav-btn" onclick="toggleFavorite('${team.replace(/'/g,"\\'")}');renderTeamDetail('${team.replace(/'/g,"\\'")}')">
-        ${isFav?'⭐ Favorito':'☆ Agregar a favoritos'}
+        ${isFav?'Favorito':'☆ Agregar a favoritos'}
       </button>
     </div>`;
     subEl.insertAdjacentHTML('afterend', formHtml);
@@ -3844,8 +3889,8 @@ function renderScorers() {
     attack: [
       { label:'⚽ Goles a favor (total)',    fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all');return sum(h,'FTHG')+sum(a,'FTAG');}, isTotal:true },
       { label:'⚽ Goles a favor (promedio)', fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'FTHG')+sum(a,'FTAG'))/n:0;} },
-      { label:'🎯 Tiros a puerta (prom)',    fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'HST')+sum(a,'AST'))/n:0;} },
-      { label:'🎯 Tiros totales (prom)',     fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'HS')+sum(a,'AS'))/n:0;} },
+      { label:'Tiros a puerta (prom)',    fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'HST')+sum(a,'AST'))/n:0;} },
+      { label:'Tiros totales (prom)',     fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'HS')+sum(a,'AS'))/n:0;} },
       { label:'⛳ Corners (prom)',           fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'HC')+sum(a,'AC'))/n:0;} },
     ],
     defense: [
@@ -3861,10 +3906,10 @@ function renderScorers() {
       { label:'🦵 Faltas (prom)',       fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),n=h.length+a.length;return n?(sum(h,'HF')+sum(a,'AF'))/n:0;}, asc:true },
     ],
     form: [
-      { label:'🏆 Puntos totales',          fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),all=[...h,...a];const w=h.filter(m=>m.FTR==='H').length+a.filter(m=>m.FTR==='A').length;return w*3+all.filter(m=>m.FTR==='D').length;}, isTotal:true },
-      { label:'📈 % Victorias',             fn:t=>{const all=tm(t,lg||'all'),h=hm(t,lg||'all'),a=am(t,lg||'all');return all.length?(h.filter(m=>m.FTR==='H').length+a.filter(m=>m.FTR==='A').length)/all.length*100:0;} },
-      { label:'📊 % BTTS',                  fn:t=>{const all=tm(t,lg||'all');return all.length?all.filter(m=>m.FTHG>0&&m.FTAG>0).length/all.length*100:0;} },
-      { label:'📊 % Over 2.5',              fn:t=>{const all=tm(t,lg||'all');return all.length?all.filter(m=>(m.FTHG+m.FTAG)>2).length/all.length*100:0;} },
+      { label:'Puntos totales',          fn:t=>{const h=hm(t,lg||'all'),a=am(t,lg||'all'),all=[...h,...a];const w=h.filter(m=>m.FTR==='H').length+a.filter(m=>m.FTR==='A').length;return w*3+all.filter(m=>m.FTR==='D').length;}, isTotal:true },
+      { label:'% Victorias',             fn:t=>{const all=tm(t,lg||'all'),h=hm(t,lg||'all'),a=am(t,lg||'all');return all.length?(h.filter(m=>m.FTR==='H').length+a.filter(m=>m.FTR==='A').length)/all.length*100:0;} },
+      { label:'% BTTS',                  fn:t=>{const all=tm(t,lg||'all');return all.length?all.filter(m=>m.FTHG>0&&m.FTAG>0).length/all.length*100:0;} },
+      { label:'% Over 2.5',              fn:t=>{const all=tm(t,lg||'all');return all.length?all.filter(m=>(m.FTHG+m.FTAG)>2).length/all.length*100:0;} },
     ]
   };
 
@@ -3976,6 +4021,8 @@ function setPage(page, el) {
   if (page === 'homeaway')  haInitPage();
   if (page === 'alerts')    alertInitPage();
   if (page === 'fixtures')  renderFixturePageV9();
+  document.querySelectorAll('.ds-nav button').forEach(b => b.classList.toggle('activo', b.dataset.ir === page));
+  pintarPaginaDS();
 }
 
 
@@ -4231,12 +4278,12 @@ INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
 **6. Dictamen**: mercado, NO APOSTAR / VALOR BAJO / VALOR MODERADO / VALOR INTERESANTE, cuota mínima aceptable, probabilidad, EV y confianza del análisis. Si no hay valor, no elijas ningún mercado.`
 
   const resEl = document.getElementById('predAiResponse');
-  resEl.innerHTML = `<div class="ai-panel"><div class="ai-badge">🤖 Gemini analizando...</div><div class="ai-typing"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div></div>`;
+  resEl.innerHTML = `<div class="ai-panel"><div class="ai-badge">Gemini analizando...</div><div class="ai-typing"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div></div>`;
 
   try {
     const paint = t => {
       resEl.innerHTML = `<div class="ai-panel">
-        <div class="ai-badge">🤖 Análisis Gemini — ${home} vs ${away}</div>
+        <div class="ai-badge">Análisis Gemini — ${home} vs ${away}</div>
         <div class="ai-response">${formatAI(t)}</div>
       </div>`;
     };
@@ -4257,7 +4304,7 @@ INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
     </div>`;
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '🤖 Analizar partido con IA (Gemini)';
+    btn.innerHTML = 'Analizar partido con IA (Gemini)';
   }
 }
 
@@ -4748,7 +4795,7 @@ function openManualFixtureModal(editId) {
 
   document.getElementById('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${editing ? '✏️ Editar partido' : '➕ Agregar partido a mano'}</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${editing ? 'Editar partido' : 'Agregar partido a mano'}</div>
     <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:14px">${editing ? 'Cambia lo que necesites y guarda' : 'Busca el partido, tú pones las cuotas'}</div>
 
     <div style="display:flex;flex-direction:column;gap:10px">
@@ -4780,7 +4827,7 @@ function openManualFixtureModal(editId) {
     </div>
 
     <div style="position:sticky;bottom:-22px;margin:14px -22px -22px;padding:12px 22px 22px;background:var(--surface);border-top:1px solid var(--border2)">
-      <button class="combo-btn-primary" style="width:100%" onclick="addManualFixture()">${editing ? '💾 Guardar cambios' : '➕ Agregar partido'}</button>
+      <button class="combo-btn-primary" style="width:100%" onclick="addManualFixture()">${editing ? 'Guardar cambios' : 'Agregar partido'}</button>
       <div style="font-size:10px;color:var(--muted);margin-top:8px;text-align:center">${editing ? 'Vas a actualizar este partido — el modal se cierra al guardar.' : 'El modal se queda abierto para que puedas seguir agregando más partidos.'}</div>
     </div>`;
   document.getElementById('matchModal').style.display = 'flex';
@@ -5113,7 +5160,7 @@ function filaFiltroHora() {
   const estilo = 'background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:12px';
   const atajos = [['Todas', '', ''], ['Mañana', '05:00', '11:59'], ['Tarde', '12:00', '17:59'], ['Noche', '18:00', '23:59']];
   return `<div class="fixture-filter-row">
-    <span class="fixture-filter-label">🕐 Hora</span>
+    <span class="fixture-filter-label">Hora</span>
     <div class="fixture-filter-pills" style="align-items:center">
       ${atajos.map(([n, a, b]) => `<button class="fixture-filter-pill ${d === a && h === b ? 'active' : ''}" onclick="fixtureFilterByTime('${a}','${b}')">${n}</button>`).join('')}
       <label style="font-size:12px;color:var(--muted)">Desde <select id="fxDesde" style="${estilo}" onchange="fixtureFilterByTime(this.value, STATE.fixtureFilterTo)">${opciones(d, [])}</select></label>
@@ -5217,9 +5264,9 @@ function formatFixtureDate(dateStr) {
     const monthNames = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     const isToday    = d.toDateString() === today.toDateString();
     const isTomorrow = d.toDateString() === tomorrow.toDateString();
-    if (isToday)    return `📅 HOY — ${d.getDate()} ${monthNames[d.getMonth()]}`;
-    if (isTomorrow) return `📅 MAÑANA — ${d.getDate()} ${monthNames[d.getMonth()]}`;
-    return `📅 ${dayNames[d.getDay()].charAt(0).toUpperCase()+dayNames[d.getDay()].slice(1)}, ${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+    if (isToday)    return `HOY — ${d.getDate()} ${monthNames[d.getMonth()]}`;
+    if (isTomorrow) return `MAÑANA — ${d.getDate()} ${monthNames[d.getMonth()]}`;
+    return `${dayNames[d.getDay()].charAt(0).toUpperCase()+dayNames[d.getDay()].slice(1)}, ${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
   } catch { return dateStr; }
 }
 
@@ -5505,8 +5552,22 @@ async function bajarCuotas(fixtures, casa, key, guardados) {
 
 // ── Cuotas de mi casa de apuestas ────────────────────────────
 const MIN_COMBO_ODDS = 1.45;
-const VENTAJA_MINIMA = 0.02; // con menos de 2% de valor esperado no se apuesta
-const TOPE_APUESTA = 0.03;   // nunca más del 3% de la base en una apuesta
+// Parámetros de riesgo, cambiables en Configuración. Por defecto: ventaja
+// mínima 2%, tope 3% de la base, Kelly a un cuarto y unidad de 1%.
+const AJUSTES = { ventaja: 2, tope: 3, kelly: 0.25, unidad: 1, semanal: 10 };
+let VENTAJA_MINIMA = 0.02, TOPE_APUESTA = 0.03, KELLY_FRACCION = 0.25;
+function aplicarAjustes(a) {
+  const entre = (v, min, max, d) => (Number.isFinite(+v) && +v >= min && +v <= max ? +v : d);
+  AJUSTES.ventaja = entre(a.ventaja, 0, 20, AJUSTES.ventaja);
+  AJUSTES.tope = entre(a.tope, 0.5, 10, AJUSTES.tope);
+  AJUSTES.kelly = [0.125, 0.25, 0.5].includes(+a.kelly) ? +a.kelly : AJUSTES.kelly;
+  AJUSTES.unidad = entre(a.unidad, 0.25, 5, AJUSTES.unidad);
+  AJUSTES.semanal = entre(a.semanal, 1, 50, AJUSTES.semanal);
+  VENTAJA_MINIMA = AJUSTES.ventaja / 100;
+  TOPE_APUESTA = AJUSTES.tope / 100;
+  KELLY_FRACCION = AJUSTES.kelly;
+}
+try { aplicarAjustes(JSON.parse(localStorage.getItem('fsp_ajustes') || '{}')); } catch (e) {}
 const tieneValor = p => !!p.casa && p.casa * p.prob - 1 >= VENTAJA_MINIMA;
 
 function dictamenDe(cuota, prob, { raro, flojo } = {}) {
@@ -5950,7 +6011,7 @@ function abrirCuotas(i, volver) {
   const fecha = fechaReferencia();
   campoDe('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">✏️ Editar cuotas · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Editar cuotas · ${f.league || ''} · ${f.date || ''} ${f.time || ''}</div>
     <div style="display:flex;align-items:center;gap:8px">${equipo(f.home)}<span style="font-weight:900;color:var(--muted)">VS</span>${equipo(f.away)}</div>
     <label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">Casa
       <select class="filter-select" style="width:100%;margin-top:3px" onchange="elegirCasa(this.value);abrirCuotas(${i}${volver ? `,'${volver}'` : ''})">${CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
@@ -5962,7 +6023,7 @@ function abrirCuotas(i, volver) {
     </table>
     <div style="position:sticky;bottom:-22px;margin:14px -22px -22px;padding:10px 22px 22px;background:var(--surface);border-top:1px solid var(--border2)">
       <div id="cuDetalle" style="font-size:11px;line-height:1.5;color:var(--muted2);margin-bottom:8px">Escribe la cuota en la casilla. Se guarda sola.</div>
-      <button class="combo-btn-primary" style="width:100%" onclick="listoCuotas()">💾 Guardar cuotas</button>
+      <button class="combo-btn-primary" style="width:100%" onclick="listoCuotas()">Guardar cuotas</button>
     </div>`;
   campoDe('matchModal').style.display = 'flex';
   campoDe('matchModalBox').scrollTop = 0;
@@ -6089,7 +6150,7 @@ function mostrarValidacion({ f, pick: p }, volver) {
     ${bloque('Entre ellos', crucesDe(f).slice(0, 10), f.home)}
     ${bloque(`Últimos de ${f.home} en casa`, partidosDe(f.home).filter(m => m.HomeTeam === f.home).slice(0, 8), f.home)}
     ${bloque(`Últimos de ${f.away} de visita`, partidosDe(f.away).filter(m => m.AwayTeam === f.away).slice(0, 8), f.away)}
-    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:12px" onclick="abrirAnalisis(refPartido(VALIDANDO.f)${volver == null ? '' : ', ' + volver})">📊 Análisis completo del partido</button>
+    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:12px" onclick="abrirAnalisis(refPartido(VALIDANDO.f)${volver == null ? '' : ', ' + volver})">Análisis completo del partido</button>
     ${volver == null ? '' : `<button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:8px" onclick="openComboDetail(${volver})">← Volver a la combinada</button>`}`;
   VALIDANDO = { f, pick: p };
   box.scrollTop = 0;
@@ -6118,7 +6179,7 @@ function htmlMejores(fixtures, mercado) {
     const p = x.pick;
     const d = dictamenDe(p.casa, p.prob, p);
     const veredicto = x.conValor
-      ? `${etiquetaDictamen(d)}: ${MI_CASA} paga ${p.casa.toFixed(2)} · apuesta máximo ${(100 * Math.min(TOPE_APUESTA, (p.casa * p.prob - 1) / (p.casa - 1) / 4)).toFixed(1)}% de tu base`
+      ? `${etiquetaDictamen(d)}: ${MI_CASA} paga ${p.casa.toFixed(2)} · apuesta máximo ${(100 * stakeDe(p.prob, p.casa)).toFixed(1)}% de tu base`
       : p.casa ? `${etiquetaDictamen(d)}: ${MI_CASA} paga ${p.casa.toFixed(2)}; solo conviene desde ${minimoDe(p).toFixed(2)}`
       : `${etiquetaDictamen(d)} · acéptala solo si pagan ${minimoDe(p).toFixed(2)} o más`;
     return `<div onclick="mostrarValidacion(MEJORES[${i}])" style="padding:8px 0;border-top:1px solid var(--border);cursor:pointer;font-size:12px">
@@ -6129,7 +6190,7 @@ function htmlMejores(fixtures, mercado) {
     </div>`;
   };
   return `<div class="td-card" style="margin:0 0 14px">
-    <div style="font-size:13px;font-weight:800;color:var(--text)">🏅 La mejor de cada mercado</div>
+    <div style="font-size:13px;font-weight:800;color:var(--text)">La mejor de cada mercado</div>
     <div style="font-size:10px;color:var(--muted);margin:4px 0 6px">Toca una para validarla. La ventaja en córners, tarjetas y ambos marcan no se ha podido probar con historial.</div>
     ${MEJORES.map(fila).join('')}
   </div>`;
@@ -6139,8 +6200,8 @@ function panelApuesta(picks) {
   const buenas = picks.filter(p => p.buena);
   const hayCuotas = picks.some(p => p.pick.casa);
   const caja = contenido => `<div class="td-card" style="margin:0 0 14px;border:1px solid var(--accent)">
-    <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:8px">⭐ Qué apostar ahora</div>${contenido}
-    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="analizarComboIA()">🤖 Analizar con IA</button>
+    <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:8px">Qué apostar ahora</div>${contenido}
+    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="analizarComboIA()">Analizar con IA</button>
     <div id="comboIA" style="font-size:12px;line-height:1.55;color:var(--text);margin-top:8px">${AI_COMBO.html}</div>
   </div>`;
 
@@ -6230,6 +6291,7 @@ function veredicto(cuota, prob, raro) {
 function repintarCombos() {
   const box = document.getElementById('combosBox');
   if (box) box.outerHTML = renderBestCombos(COMBO_FIXTURES);
+  if (['cuotas', 'value', 'dashboard'].includes(STATE.page)) programarDS();
 }
 
 function guardarCuota(i, valor) {
@@ -6349,7 +6411,7 @@ function renderDetailedStats(hs, as2, homeTeam, awayTeam) {
 
   return `
   <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
-    <div class="fixture-stats-title" style="margin-bottom:8px">📊 Estadísticas detalladas</div>
+    <div class="fixture-stats-title" style="margin-bottom:8px">Estadísticas detalladas</div>
     <table style="width:100%;border-collapse:collapse">
       <thead>
         <tr>
@@ -6368,7 +6430,7 @@ function renderDetailedStats(hs, as2, homeTeam, awayTeam) {
         ${row('','% Over 3.5',          hs?.pctOver35, as2?.pctOver35, 'fp')}
         ${row('','% BTTS',              hs?.pctBtts,   as2?.pctBtts,   'fp')}
         ${row('','% Portería a cero',   hs?.pctCs,     as2?.pctCs,     'fp')}
-        <tr><td colspan="3" style="padding:4px 8px;font-size:10px;font-weight:700;color:var(--muted);background:var(--surface2);text-transform:uppercase;letter-spacing:.5px">🎯 TIROS</td></tr>
+        <tr><td colspan="3" style="padding:4px 8px;font-size:10px;font-weight:700;color:var(--muted);background:var(--surface2);text-transform:uppercase;letter-spacing:.5px">TIROS</td></tr>
         ${row('','Tiros totales/partido',     hs?.avgShots,          as2?.avgShots,          'f1')}
         ${row('','Tiros a puerta/partido',    hs?.avgShotsOn,        as2?.avgShotsOn,        'f1')}
         ${row('','% Precisión (a puerta)',    hs?.pctShotsOnTarget,  as2?.pctShotsOnTarget,  'fp')}
@@ -6378,7 +6440,7 @@ function renderDetailedStats(hs, as2, homeTeam, awayTeam) {
         ${row('','Amarillas/partido',         hs?.avgYellow,   as2?.avgYellow,   'f2', true)}
         ${row('','Rojas/partido',             hs?.avgRed,      as2?.avgRed,      'f2', true)}
         ${row('','Faltas/partido',            hs?.avgFouls,    as2?.avgFouls,    'f1', true)}
-        <tr><td colspan="3" style="padding:4px 8px;font-size:10px;font-weight:700;color:var(--muted);background:var(--surface2);text-transform:uppercase;letter-spacing:.5px">📈 RESULTADO</td></tr>
+        <tr><td colspan="3" style="padding:4px 8px;font-size:10px;font-weight:700;color:var(--muted);background:var(--surface2);text-transform:uppercase;letter-spacing:.5px">RESULTADO</td></tr>
         ${row('','% Victoria (en su rol)',    hs?.pctWin,      as2?.pctWin,      'fp')}
         ${row('','% Empate',                  hs?.pctDraw,     as2?.pctDraw,     'fp')}
         ${row('','% Derrota',                 hs?.pctLoss,     as2?.pctLoss,     'fp', true)}
@@ -6468,7 +6530,7 @@ Reglas:
 2. Distingue siempre entre dato observado, estimación del modelo y supuesto.
 3. Probabilidad implícita = 1 / cuota. Cuota justa = 1 / probabilidad estimada. EV por unidad = probabilidad × cuota − 1. Edge = probabilidad estimada − implícita sin el margen de la casa.
 4. Probabilidad alta no es lo mismo que valor. No recomiendes a un equipo solo por ser favorito.
-5. Dictamen: NO APOSTAR (EV negativo o menor de 2%), VALOR BAJO, VALOR MODERADO o VALOR INTERESANTE. Si el mensaje trae un dictamen calculado por la app, respétalo.
+5. Dictamen: NO APOSTAR (EV negativo o menor que el mínimo de la app), VALOR BAJO, VALOR MODERADO o VALOR INTERESANTE. Si el mensaje trae un dictamen calculado por la app, respétalo.
 6. Distingue la confianza en los datos y el modelo de la probabilidad de ganar. Explica las limitaciones.
 7. No garantices ganancias, no fuerces pronósticos y no des peso excesivo a enfrentamientos antiguos.
 8. No recomiendes combinadas por defecto: multiplican la varianza; advierte la dependencia entre selecciones.
@@ -6554,7 +6616,7 @@ async function runFixtureAI(btnId, panelId, cardIdx) {
   // Si ya tiene respuesta, toggle
   if (panel.innerHTML && panel.innerHTML.includes('ai-panel')) {
     panel.innerHTML = '';
-    btn.innerHTML = '🤖 Analizar con IA (Gemini) — picks detallados';
+    btn.innerHTML = 'Analizar con IA (Gemini) — picks detallados';
     return;
   }
 
@@ -6566,7 +6628,7 @@ async function runFixtureAI(btnId, panelId, cardIdx) {
 
   btn.disabled = true;
   btn.innerHTML = '⏳ Analizando...';
-  panel.innerHTML = `<div class="ai-panel" style="margin-top:10px"><div class="ai-badge">🤖 Gemini analizando...</div><div class="ai-typing"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div></div>`;
+  panel.innerHTML = `<div class="ai-panel" style="margin-top:10px"><div class="ai-badge">Gemini analizando...</div><div class="ai-typing"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div></div>`;
 
   const hs  = calcFullStats(fixture.home, 'home', fixture.league);
   const as2 = calcFullStats(fixture.away, 'away', fixture.league);
@@ -6633,7 +6695,7 @@ INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
   try {
     const paint = t => {
       panel.innerHTML = `<div class="ai-panel" style="margin-top:10px">
-        <div class="ai-badge">🤖 Análisis Gemini — ${fixture.home} vs ${fixture.away}</div>
+        <div class="ai-badge">Análisis Gemini — ${fixture.home} vs ${fixture.away}</div>
         <div class="ai-response">${formatAI(t)}</div>
       </div>`;
     };
@@ -6670,7 +6732,7 @@ INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
 // statPicksForFixture; 'label' es lo que se muestra en el filtro.
 const COMBO_MARKETS = [
   { key: 'all',     label: 'Todos (mejor pick)' },
-  { key: 'stats',   label: '📊 Estadísticas' },
+  { key: 'stats',   label: 'Estadísticas' },
   { key: '1x2',     label: '1X2' },
   { key: 'goals',   label: 'Goles' },
   { key: 'btts',    label: 'Ambos marcan' },
@@ -6855,7 +6917,7 @@ function abrirAnalisis(i, volver) {
     return `<details style="border-top:1px solid var(--border);padding:7px 0">
       <summary style="cursor:pointer;font-size:12px;color:var(--text)">${p.label} · <b style="color:var(--accent)">${Math.round(p.prob * 100)}%</b> · <span style="color:var(--muted2)">${cuota}</span>${avisos.length ? ` <span style="color:var(--amber)">⚠️${avisos.length}</span>` : ''}</summary>
       <div style="font-size:11px;color:var(--muted2);line-height:1.5;margin-top:4px">${porQue({ f, pick: p })}</div>
-      <button class="combo-btn-secondary" style="margin-top:6px" onclick="apostarOpcion(${i},${j})">${EN_ARMADO ? '➕ Agregar a mi apuesta' : '🧾 Anotar apuesta'}</button>
+      <button class="combo-btn-secondary" style="margin-top:6px" onclick="apostarOpcion(${i},${j})">${EN_ARMADO ? 'Agregar a mi apuesta' : 'Anotar apuesta'}</button>
     </details>`;
   }).join('');
 
@@ -6866,7 +6928,7 @@ function abrirAnalisis(i, volver) {
     ${volver != null ? `<button class="combo-btn-secondary" style="margin-top:6px" onclick="openComboDetail(${volver})">← Volver a la combinada</button>` : ''}
     ${EN_ARMADO ? `<div style="border:1px solid var(--accent);border-radius:8px;padding:10px;margin-top:10px;font-size:12px;color:var(--text)">Estás armando una apuesta (${EN_ARMADO.legs.length} ${EN_ARMADO.legs.length === 1 ? 'selección' : 'selecciones'}). Baja a "Opciones de este partido", toca una y dale Agregar.
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="combo-btn-secondary" onclick="nuevaApuesta()">Ver mi apuesta</button><button class="combo-btn-secondary" onclick="elegirPartido()">Cambiar de partido</button></div></div>` : ''}
-    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="abrirCuotas(${i},'analisis')">💲 Ver y cambiar las cuotas</button>
+    <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="abrirCuotas(${i},'analisis')">Ver y cambiar las cuotas</button>
     ${tituloSeccion('Total por partido (promedio)')}
     ${tablaStats([`${f.home} en casa`, `${f.away} fuera`, 'Cruces', 'Liga'], totales)}
     <div style="font-size:10px;color:var(--muted);margin-top:4px">Esta temporada: ${d.local.length} partidos en casa, ${d.visita.length} fuera. Cruces: ${d.cruces.length ? d.cruces.map(m => m.Date).join(' y ') : 'no hay en el historial'}.</div>
@@ -7024,7 +7086,7 @@ function htmlBestCombos(fixtures) {
 
   if (!COMBO_FIXTURES.length) {
     return `<div class="chart-box" id="combosBox" style="margin-bottom:16px">
-      <div class="chart-box-header"><div class="chart-box-title">🎯 Mejores combinadas</div></div>
+      <div class="chart-box-header"><div class="chart-box-title">Mejores combinadas</div></div>
       ${filterPills}
       <div class="no-data-msg" style="padding:12px">No quedan partidos por jugar en esta lista. football-data.co.uk suele publicar los nuevos los martes y viernes; también puedes quitar filtros o agregar un partido a mano.</div>
     </div>`;
@@ -7050,8 +7112,8 @@ function htmlBestCombos(fixtures) {
           style="width:76px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 6px;font-size:12px">
         ${veredicto(p.mia, p.pick.prob, p.pick.raro)}
       </span>
-      <details style="grid-column:2 / -1;font-size:11px;color:var(--muted2)"><summary style="cursor:pointer;color:var(--accent2)">📋 Por qué</summary>${porQue(p)}</details>
-      <button class="combo-btn-secondary" style="grid-column:2 / -1;justify-content:center" onclick="abrirAnalisis(refPartido(COMBO_FIXTURES[${COMBO_FIXTURES.indexOf(p.f)}]))">📊 Análisis completo</button>
+      <details style="grid-column:2 / -1;font-size:11px;color:var(--muted2)"><summary style="cursor:pointer;color:var(--accent2)">Por qué</summary>${porQue(p)}</details>
+      <button class="combo-btn-secondary" style="grid-column:2 / -1;justify-content:center" onclick="abrirAnalisis(refPartido(COMBO_FIXTURES[${COMBO_FIXTURES.indexOf(p.f)}]))">Análisis completo</button>
     </div>`;
   };
 
@@ -7066,7 +7128,7 @@ function htmlBestCombos(fixtures) {
         <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">≈${c.legs.reduce((a, l) => a * l.cuota, 1).toFixed(2)} <span style="font-size:12px;color:var(--muted2)">· ${Math.round(c.prob * 100)}%</span></span>
       </div>
       ${c.legs.map((l, li) => { const h = l.pick.local.h + l.pick.visita.h, n = l.pick.local.n + l.pick.visita.n;
-        return `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0">🔍 <u>${l.f.home} vs ${l.f.away}</u> — <b>${l.pick.label}</b><br><span style="color:var(--muted)">&nbsp;&nbsp;se dio en ${h} de ${n} partidos (local en casa y visita fuera) · ${Math.round(l.prob * 100)}% estimado · pide ${minimoDe(l.pick).toFixed(2)} o más</span></div>`; }).join('')}
+        return `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0"><u>${l.f.home} vs ${l.f.away}</u> — <b>${l.pick.label}</b><br><span style="color:var(--muted)">&nbsp;&nbsp;se dio en ${h} de ${n} partidos (local en casa y visita fuera) · ${Math.round(l.prob * 100)}% estimado · pide ${minimoDe(l.pick).toFixed(2)} o más</span></div>`; }).join('')}
       <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca un partido para validarlo, o la tarjeta para guardar</div>
     </div>`;
   };
@@ -7088,7 +7150,7 @@ function htmlBestCombos(fixtures) {
         <b style="font-size:12px;color:var(--text)">Combinada de ${legs.length}${saved ? ' · <span style="color:var(--accent)">✅ Guardada</span>' : ''}</b>
         <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">${real ? '@' : '≈'}${c.odds.toFixed(2)}</span>
       </div>
-      ${c.legs.map((l, li) => `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0">🔍 <u>${l.f.home} vs ${l.f.away}</u> — ${l.pick.label} <b>${l.origen >= 2 ? '@' + l.cuota.toFixed(2) : 'pide ' + l.cuota.toFixed(2) + ' o más'}</b>${alertasDe(l.f, l.pick).length ? ' <span style="color:var(--amber)">⚠️</span>' : ''}</div>`).join('')}
+      ${c.legs.map((l, li) => `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0"><u>${l.f.home} vs ${l.f.away}</u> — ${l.pick.label} <b>${l.origen >= 2 ? '@' + l.cuota.toFixed(2) : 'pide ' + l.cuota.toFixed(2) + ' o más'}</b>${alertasDe(l.f, l.pick).length ? ' <span style="color:var(--amber)">⚠️</span>' : ''}</div>`).join('')}
       <div style="font-size:12px;margin-top:6px">Dictamen: ${etiquetaDictamen(dictamenDe(real ? c.odds : null, c.prob, { raro: c.legs.some(l => l.pick.raro) }))}</div>
       <div style="font-size:10px;color:var(--muted);margin-top:2px">Sale aproximadamente ${Math.round(c.prob * 100)} de cada 100 veces · ${nota}</div>
       <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca un partido para validarlo, o la tarjeta para guardar</div>
@@ -7104,7 +7166,7 @@ function htmlBestCombos(fixtures) {
     </div>`).join('');
   const historial = armarPorHistorial(COMBO_FIXTURES, marketFilter);
   const seccionHistorial = historial.length ? `<div style="margin-top:20px;border-top:1px solid var(--border2);padding-top:12px">
-      <div style="font-size:14px;font-weight:900;color:var(--text)">🔥 Lo que más se ha dado (sin cuota)</div>
+      <div style="font-size:14px;font-weight:900;color:var(--text)">Lo que más se ha dado (sin cuota)</div>
       <div style="font-size:11px;color:var(--muted);margin-top:4px">Córners, tarjetas, tiros, faltas y ambos marcan. Salen solo de las estadísticas: el porcentaje es qué tan seguido podría salir toda la combinada.${CASAS_API[MI_CASA] ? ` ${MI_CASA} puede no ofrecer tiros ni faltas.` : ''}</div>
       ${historial.map(g => `<div style="font-size:13px;font-weight:800;color:var(--text);margin-top:12px">${STAT_MARKETS[g.mk].nombre}</div>${g.combos.map(tarjetaHistorial).join('')}`).join('')}
     </div>` : '';
@@ -7116,7 +7178,7 @@ function htmlBestCombos(fixtures) {
       + (hayJustas ? ` Donde dice «pide» no tengo la cuota de ${MI_CASA}: esa selección solo sirve si te la paga así o mejor.` : '')
     : '';
   return `<div class="chart-box" id="combosBox" style="margin-bottom:16px">
-    <div class="chart-box-header"><div class="chart-box-title">🎯 Mejores combinadas</div></div>
+    <div class="chart-box-header"><div class="chart-box-title">Mejores combinadas</div></div>
     ${filterPills}
     ${panelApuesta(picks)}
     ${htmlMejores(COMBO_FIXTURES, marketFilter)}
@@ -7133,7 +7195,7 @@ function htmlBestCombos(fixtures) {
       <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--text)">✅ Acierto comprobado con el historial</summary>
       <div><div style="font-size:11px;color:var(--muted);margin-top:8px">Calculando…</div></div>
     </details>
-    <button class="combo-btn-secondary" style="width:100%;margin-top:10px;justify-content:center" onclick="setPage('combos', document.querySelector('.sb-item[data-page=combos]'))">🗂️ Ver historial de combinadas guardadas</button>
+    <button class="combo-btn-secondary" style="width:100%;margin-top:10px;justify-content:center" onclick="setPage('combos', document.querySelector('.sb-item[data-page=combos]'))">Ver historial de combinadas guardadas</button>
   </div>`;
 }
 
@@ -7179,7 +7241,7 @@ function renderLeagueLeaders() {
     </div>`).join('');
 
   return `<details class="chart-box" style="margin-bottom:16px">
-    <summary style="cursor:pointer;font-family:var(--font-display);font-weight:800;font-size:14px;color:var(--text)">📊 Ligas más generosas por mercado <span style="color:var(--muted);font-weight:500;font-size:11px">(toca para ver)</span></summary>
+    <summary style="cursor:pointer;font-family:var(--font-display);font-weight:800;font-size:14px;color:var(--text)">Ligas más generosas por mercado <span style="color:var(--muted);font-weight:500;font-size:11px">(toca para ver)</span></summary>
     <div style="font-size:11px;color:var(--muted);margin:10px 0">Promedio del partido completo (ambos equipos) con los datos históricos cargados. Es contexto de liga, no cambia los picks de cada partido de arriba.</div>
     <div class="chart-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
       <div><b style="font-size:11px;color:var(--muted2)">⚽ Más goles por partido</b>${list(L.goals, 'avgGoals')}</div>
@@ -7198,34 +7260,34 @@ function openComboDetail(idx) {
   const saved = (STATE.trackedCombos || []).find(x => x.sig === c.sig && x.status === 'pending');
   document.getElementById('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🎯 Combinada de ${c.n} picks</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Combinada de ${c.n} picks</div>
     <div style="font-family:var(--font-mono);font-weight:900;font-size:28px;color:var(--accent);margin-bottom:4px">${c.hasRealOdds ? '@' : '≈'}${c.comboOdds.toFixed(2)}</div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Probabilidad combinada estimada: ${(c.comboProb*100).toFixed(1)}%${c.hasRealOdds ? '' : ' — sin cuota real, la cifra de arriba es solo 1/probabilidad'}</div>
     ${htmlDictamenCombo(c)}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <button class="combo-btn-secondary" onclick="enviarTelegram(textoCombo(COMBO_CARD_DATA[${idx}]))">📨 Enviar a Telegram</button>
-      <button class="combo-btn-secondary" onclick="paraSharpods(textoCombo(COMBO_CARD_DATA[${idx}]))">📋 Copiar para Sharpods</button>
+      <button class="combo-btn-secondary" onclick="enviarTelegram(textoCombo(COMBO_CARD_DATA[${idx}]))">Enviar a Telegram</button>
+      <button class="combo-btn-secondary" onclick="paraSharpods(textoCombo(COMBO_CARD_DATA[${idx}]))">Copiar para Sharpods</button>
     </div>
     <div style="padding-bottom:8px">
     ${c.legs.map((l, li) => `<div style="font-size:12.5px;color:var(--text);padding:8px 0;border-top:1px solid var(--border);cursor:pointer" onclick="validarPierna(${idx},${li})">
-      <b>🔍 ${l.home} vs ${l.away}</b><br>
+      <b>${l.home} vs ${l.away}</b><br>
       <span style="color:var(--muted);font-size:11px">${l.league} · ${l.date}</span><br>
       <span style="color:var(--accent2)">${l.pick}</span>${l.odds ? ` <span style="font-family:var(--font-mono);color:var(--accent)">@${(+l.odds).toFixed(2)}</span>` : l.minima ? ` <b style="color:var(--accent)">pide ${(+l.minima).toFixed(2)} o más</b>` : ''}
       <div style="font-size:11px;color:var(--muted2);margin-top:4px;line-height:1.5">${c.detalle ? porQue(c.detalle[li]) : ''}</div>
       <div style="font-size:9px;color:var(--muted);margin-top:3px">👆 Toca para validar: últimos partidos y análisis completo</div>
     </div>`).join('')}
     <div style="border-top:1px solid var(--border2);padding:10px 0">
-      <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px">🤖 ¿Por qué esta combinada?</div>
+      <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px">¿Por qué esta combinada?</div>
       <div id="comboModalIA" style="font-size:12px;line-height:1.55;color:var(--text)"></div>
     </div>
     </div>
     <div style="position:sticky;bottom:-22px;margin:8px -22px -22px;padding:12px 22px 22px;background:var(--surface);border-top:1px solid var(--border2);display:flex;flex-direction:column;gap:8px">
       ${saved ? `
         <div style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:2px">✅ Ya la estás siguiendo — está en "Historial de combinadas"</div>
-        <button class="auth-btn danger" style="margin-top:0" onclick="deleteTrackedCombo('${saved.id}');closeModal()">🗑️ Eliminar / dejar de seguir</button>
+        <button class="auth-btn danger" style="margin-top:0" onclick="deleteTrackedCombo('${saved.id}');closeModal()">Eliminar / dejar de seguir</button>
         <button class="combo-btn-secondary" onclick="closeModal()">Cerrar</button>
       ` : `
-        <button class="combo-btn-primary" onclick="saveComboFromDetail(${idx})">💾 Guardar y hacerle seguimiento (Seguir)</button>
+        <button class="combo-btn-primary" onclick="saveComboFromDetail(${idx})">Guardar y hacerle seguimiento (Seguir)</button>
         <button class="combo-btn-secondary" onclick="closeModal()">✖ No guardar</button>
       `}
     </div>`;
@@ -7247,7 +7309,7 @@ async function explicarComboIA(idx) {
   const apiKey = getAIKey();
   if (!apiKey) {
     pintar(`<span style="color:var(--muted)">Para ver el análisis, guarda tu clave de Gemini en este equipo.</span>
-      <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="closeModal();openApiKeyModal(()=>openComboDetail(${idx}))">🔑 Poner clave de IA</button>`);
+      <button class="combo-btn-secondary" style="width:100%;margin-top:8px;justify-content:center" onclick="closeModal();openApiKeyModal(()=>openComboDetail(${idx}))">Poner clave de IA</button>`);
     return;
   }
   pintar('⏳ Analizando la combinada…');
@@ -7304,7 +7366,7 @@ function showComboLegH2H(comboIdx, legIdx) {
 
   document.getElementById('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🔍 Últimos enfrentamientos directos</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Últimos enfrentamientos directos</div>
     <div style="font-size:16px;font-weight:800;color:var(--text);margin-bottom:14px">${home} vs ${away}</div>
     ${h2hHtml}
     ${h2h.length ? '<div style="font-size:10px;color:var(--muted);margin-top:4px">Toca un resultado para ver las estadísticas completas de ese partido.</div>' : ''}
@@ -7333,6 +7395,7 @@ function saveCombos_persist() {
 // eliminar una combinada (puede pasar desde "Próximos Partidos" o desde la
 // página dedicada "Historial de combinadas").
 function refreshComboViews() {
+  programarDS();
   if (STATE.page === 'combos') renderComboHistoryPage();
   else if (STATE.page === 'fixtures') renderFixturePageV9();
 }
@@ -7421,7 +7484,7 @@ function renderComboCategoryDashboard(all) {
     </div>`;
   };
   return `<div style="margin:4px 0 16px">
-    <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:8px">📈 Acierto por tipo de mercado</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:8px">Acierto por tipo de mercado</div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:10px">Por combinada resuelta, no por pick individual — si una combinada de varios picks falló, no sabemos cuál exacto fue.</div>
     ${cats.map(bar).join('')}
   </div>`;
@@ -7463,7 +7526,7 @@ function pintarBarraArmado() {
     el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:450;display:flex;gap:8px;justify-content:center';
     document.body.appendChild(el);
   }
-  el.innerHTML = `<button onclick="nuevaApuesta()" style="background:var(--accent);color:var(--bg);border:none;border-radius:10px;padding:12px 18px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)">🧾 Tu apuesta: ${n} ${n === 1 ? 'selección' : 'selecciones'} · Ver y guardar</button>
+  el.innerHTML = `<button onclick="nuevaApuesta()" style="background:var(--accent);color:var(--bg);border:none;border-radius:10px;padding:12px 18px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)">Tu apuesta: ${n} ${n === 1 ? 'selección' : 'selecciones'} · Ver y guardar</button>
     <button onclick="descartarArmado()" aria-label="Descartar" style="background:var(--surface);color:var(--muted2);border:1px solid var(--border2);border-radius:10px;padding:0 14px;cursor:pointer">✕</button>`;
 }
 setTimeout(pintarBarraArmado);
@@ -7488,9 +7551,9 @@ function vistaPrevia() {
   if (kelly) {
     const legs = BORRADOR?.legs || [];
     const prob = legs.length && legs.every(l => l.prob > 0) && new Set(legs.map(l => l.home + '|' + l.away)).size === legs.length ? legs.reduce((a, l) => a * l.prob, 1) : null;
-    const f = prob && cuota > 1 ? (prob * cuota - 1 >= VENTAJA_MINIMA ? Math.min((prob * cuota - 1) / (cuota - 1), 4 * TOPE_APUESTA) : 0) : null;
-    kelly.innerHTML = f == null ? '' : f <= 0 ? '📐 NO APOSTAR: a esta cuota no hay ventaja suficiente (criterio de Kelly).'
-      : `📐 Máximo (Kelly a un cuarto, tope 3%): ${x && x.disponible > 0 ? pesos(x.disponible * f / 4) : (25 * f).toFixed(1) + '% de la base'}. Es una fórmula sobre una estimación, no una garantía.`;
+    const f = prob && cuota > 1 ? stakeDe(prob, cuota) : null;
+    kelly.innerHTML = f == null ? '' : f <= 0 ? 'NO APOSTAR: a esta cuota no hay ventaja suficiente (criterio de Kelly).'
+      : `Máximo (Kelly fraccionario, tope ${AJUSTES.tope}%): ${x && x.disponible > 0 ? pesos(x.disponible * f) : (100 * f).toFixed(1) + '% de la base'}. Es una fórmula sobre una estimación, no una garantía.`;
   }
   if (el) el.innerHTML = monto && cuota > 1 ? `Si gana recibes <b style="color:var(--accent)">${pesos(monto * cuota)}</b> (ganancia ${pesos(monto * (cuota - 1))}). Si pierde, −${pesos(monto)}.` : '';
 }
@@ -7572,12 +7635,12 @@ function formularioApuesta(r) {
 
   campoDe('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:16px;font-weight:900;color:var(--text)">${editando ? '✏️ Editar apuesta' : n > 1 ? `🧾 Combinada de ${n}` : '🧾 Anotar apuesta'}</div>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">${editando ? 'Editar apuesta' : n > 1 ? `Combinada de ${n}` : 'Anotar apuesta'}</div>
     ${selecciones}
     ${escribir ? etiqueta('Partido', `<input id="apPartido" style="${campo}" placeholder="Ej: Getafe vs Levante">`)
       + etiqueta('Qué apostaste', `<input id="apPick" style="${campo}" placeholder="Ej: Más de 8.5 córners">`)
       + etiqueta('Cuota de esta selección', `<input id="apCuotaSel" inputmode="decimal" style="${campo}" oninput="recalcularTotal()">`) : ''}
-    ${editando ? '' : `<button class="combo-btn-secondary" style="width:100%;margin-top:10px" onclick="agregarOtro()">➕ Agregar otro partido</button>`}
+    ${editando ? '' : `<button class="combo-btn-secondary" style="width:100%;margin-top:10px" onclick="agregarOtro()">Agregar otro partido</button>`}
     ${prob ? `<div style="font-size:11px;color:var(--muted2);margin-top:8px">Probabilidad estimada de acertar las ${n}: <b>${Math.round(prob * 100)}%</b>. Para que valga la pena, la cuota total debe ser ${(1 / prob).toFixed(2)} o más.</div>` : ''}
     ${etiqueta('Casa de apuestas', `<select id="apCasa" style="${campo}" onchange="leerFormulario();vistaPrevia()">${MIS_CASAS.map(c => `<option ${c === casa ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
     <div id="apSaldo" style="font-size:11px;color:var(--muted2);margin-top:3px"></div>
@@ -7587,7 +7650,7 @@ function formularioApuesta(r) {
     ${etiqueta('Resultado', `<select id="apEstado" style="${campo}" onchange="leerFormulario()">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === (r.status || 'pending') ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
     <div id="apVista" style="font-size:12px;color:var(--text);margin-top:10px"></div>
     <div id="apKelly" style="font-size:11px;color:var(--muted2);margin-top:6px"></div>
-    <button class="combo-btn-primary" style="width:100%;margin-top:12px" onclick="guardarApuesta()">💾 Guardar</button>`;
+    <button class="combo-btn-primary" style="width:100%;margin-top:12px" onclick="guardarApuesta()">Guardar</button>`;
   campoDe('matchModal').style.display = 'flex';
   vistaPrevia();
 }
@@ -7623,7 +7686,7 @@ function elegirPartido() {
     <button class="modal-close" onclick="closeModal()">✕</button>
     <div style="font-size:16px;font-weight:900;color:var(--text)">Elige otro partido</div>
     <div style="font-size:11px;color:var(--muted2);margin-top:4px">Lo que ya escogiste queda guardado mientras buscas.</div>
-    <input placeholder="🔍 Buscar equipo o liga" oninput="filtrarElegir(this.value)" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-size:13px;margin-top:10px">
+    <input placeholder="Buscar equipo o liga" oninput="filtrarElegir(this.value)" style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-size:13px;margin-top:10px">
     <button class="combo-btn-secondary" style="width:100%;margin-top:8px" onclick="escribirAMano()">✍️ No está aquí: escribirlo a mano</button>
     <div style="margin-top:8px">${PARA_ELEGIR.map((f, i) => `<div class="apElegir" onclick="abrirAnalisis(refPartido(PARA_ELEGIR[${i}]))" style="padding:9px 0;border-top:1px solid var(--border);cursor:pointer">
       <div style="font-size:13px;color:var(--text)">${escaparHtml(f.home)} vs ${escaparHtml(f.away)}</div>
@@ -7733,7 +7796,7 @@ function htmlBase(cifra) {
   const sinBase = [...new Set((STATE.trackedCombos || []).filter(c => c.monto && c.casa && !cuentas.some(x => x.casa === c.casa)).map(c => c.casa))];
   const movs = [...MOVIMIENTOS].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id.localeCompare(a.id));
   return `<div class="chart-box" style="margin-bottom:16px">
-    <div class="chart-box-header"><div class="chart-box-title">💰 Mi base</div></div>
+    <div class="chart-box-header"><div class="chart-box-title">Mi base</div></div>
     ${cuentas.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
       ${cifra('Disponible para apostar', pesos(t('disponible')), t('disponible') < 0 ? 'var(--red)' : 'var(--accent)')}
       ${cifra('En juego', pesos(t('enJuego')), 'var(--amber)')}
@@ -7748,8 +7811,8 @@ function htmlBase(cifra) {
     : '<div style="font-size:12px;color:var(--muted2)">Anota cuánto consignaste en tu casa de apuestas y la app te lleva la cuenta: lo que apuestas se descuenta y lo que ganas se suma.</div>'}
     ${sinBase.length ? `<div style="font-size:11px;color:var(--amber);margin-top:8px">Tienes apuestas en ${escaparHtml(sinBase.join(', '))} sin consignación anotada.</div>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button class="combo-btn-primary" onclick="formularioMovimiento('consignacion')">➕ Consignar</button>
-      <button class="combo-btn-secondary" onclick="formularioMovimiento('retiro')">➖ Retirar</button>
+      <button class="combo-btn-primary" onclick="formularioMovimiento('consignacion')">Consignar</button>
+      <button class="combo-btn-secondary" onclick="formularioMovimiento('retiro')">Retirar</button>
     </div>
     ${movs.length ? `<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted2)">Ver movimientos (${movs.length})</summary>
       ${movs.map(m => `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:12px">
@@ -7767,11 +7830,11 @@ function formularioMovimiento(tipo) {
   const etiqueta = (t, html) => `<label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">${t}${html}</label>`;
   campoDe('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:16px;font-weight:900;color:var(--text)">${tipo === 'retiro' ? '➖ Anotar un retiro' : '➕ Anotar una consignación'}</div>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">${tipo === 'retiro' ? 'Anotar un retiro' : 'Anotar una consignación'}</div>
     ${etiqueta('Casa de apuestas', `<select id="mvCasa" style="${campo}">${MIS_CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select>`)}
     ${etiqueta('Cuánta plata', `<input id="mvMonto" inputmode="numeric" style="${campo}" placeholder="100000">`)}
     ${etiqueta('Fecha', `<input id="mvFecha" type="date" style="${campo}" value="${diaDe(Date.now())}">`)}
-    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarMovimiento('${tipo}')">💾 Guardar</button>`;
+    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarMovimiento('${tipo}')">Guardar</button>`;
   campoDe('matchModal').style.display = 'flex';
 }
 function guardarMovimiento(tipo) {
@@ -7791,6 +7854,334 @@ function borrarMovimiento(id) {
   refreshComboViews();
 }
 
+// ── DS BET INTELLIGENCE: módulos ─────────────────────────────
+// Reúnen en pantallas propias lo que la app ya calcula. No cambian ningún
+// cálculo de probabilidades: solo lo muestran, lo filtran y llevan la cuenta.
+const CHARTS_DS = {};
+let VALOR_DS = [], CUOTAS_DS = [], PROXIMOS_DS = [];
+let FILTRO_VALOR = { liga: '', mercado: '', fecha: '', todas: false };
+let PARTIDO_CUOTAS = '';
+
+function programarDS() { clearTimeout(programarDS.t); programarDS.t = setTimeout(pintarPaginaDS, 60); }
+function pintarPaginaDS() {
+  const pintar = { dashboard: pintarResumen, cuotas: pintarCuotas, value: pintarValor, bankroll: pintarBankroll, config: pintarConfig }[STATE.page];
+  if (!pintar) return;
+  try { pintar(); }
+  catch (e) {
+    console.error(e);
+    const el = document.getElementById({ dashboard: 'dsResumen', cuotas: 'dsCuotas', value: 'dsValor', bankroll: 'dsBankroll', config: 'dsConfig' }[STATE.page]);
+    if (el) el.innerHTML = `<div class="chart-box"><div class="no-data-msg" style="padding:14px">No se pudo mostrar esta pantalla: ${escaparHtml(e.message)}</div></div>`;
+  }
+}
+
+function conCache(hacer) {
+  CACHE_CANDS = new Map();
+  try { return hacer(); } finally { CACHE_CANDS = null; }
+}
+function proximos() {
+  const ahora = new Date(), hoy = diaDe(ahora), hora = ahora.toTimeString().slice(0, 5);
+  return (STATE.fixtures || []).filter(f => /^\d{4}-\d\d-\d\d$/.test(f.date || '') && (f.date > hoy || (f.date === hoy && (!f.time || f.time >= hora))))
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+}
+const hayCuotasCasa = () => Object.keys(AUTO_CUOTAS[MI_CASA]?.cuotas || {}).length > 0 || Object.values(MIS_CUOTAS).some(v => v && v[MI_CASA]);
+const evDe = p => p.casa * p.prob - 1;
+function opcionesConCuota() {
+  if (!hayCuotasCasa()) return [];
+  return conCache(() => proximos().flatMap(f => candidatos(f).filter(p => p.casa && !p.quitada).map(pick => ({ f, pick }))));
+}
+
+// ── Stake: Kelly fraccionario con tope ───────────────────────
+function stakeDe(prob, cuota) {
+  if (!(cuota > 1) || prob * cuota - 1 < VENTAJA_MINIMA) return 0;
+  return Math.min(TOPE_APUESTA, KELLY_FRACCION * (prob * cuota - 1) / (cuota - 1));
+}
+function baseDisponible() {
+  const propia = cuentaDe(MI_CASA);
+  if (propia) return Math.max(0, propia.disponible);
+  return Math.max(0, MIS_CASAS.map(c => cuentaDe(c)).filter(Boolean).reduce((a, x) => a + x.disponible, 0));
+}
+function textoStake(frac) {
+  if (!frac) return 'no apostar';
+  const base = baseDisponible(), u = (frac * 100 / AJUSTES.unidad).toFixed(1);
+  return base ? `${pesos(base * frac)} (${u} u)` : `${(frac * 100).toFixed(1)}% de tu base (${u} u)`;
+}
+
+// ── Métricas del historial ───────────────────────────────────
+function cierreDe(l) {
+  if (!l.date || !l.away) return null;
+  const m = partidosDe(l.home).find(m => m.HomeTeam === l.home && m.AwayTeam === l.away && Math.abs(Date.parse(m.Date) - Date.parse(l.date)) <= 86400e3);
+  if (!m) return null;
+  return l.pick === '1X2 — Gana ' + l.home ? m.CH : l.pick === '1X2 — Gana ' + l.away ? m.CA : l.pick === '1X2 — Empate' ? m.CD
+    : l.pick === 'Over 2.5 goles' ? m.C25 : l.pick === 'Under 2.5 goles' ? m.CU25 : null;
+}
+// Cuánto mejor (o peor) fue tu cuota que la promedio al cierre del partido.
+function clvDe(c) {
+  if (c.hasRealOdds === false || !c.legs.length) return null;
+  const cierres = c.legs.map(cierreDe);
+  return cierres.every(x => x > 1) ? c.comboOdds / cierres.reduce((a, x) => a * x, 1) - 1 : null;
+}
+function metricas(lista) {
+  const cerradas = lista.filter(c => (c.status === 'won' || c.status === 'lost') && c.monto)
+    .sort((a, b) => String(a.resolvedAt || a.createdAt).localeCompare(String(b.resolvedAt || b.createdAt)));
+  let neto = 0, apostado = 0, pico = 0, caida = 0, racha = 0, ev = 0, netoEv = 0, nEv = 0;
+  const curva = cerradas.map(c => {
+    const x = resultadoDe(c);
+    neto += x; apostado += c.monto;
+    pico = Math.max(pico, neto); caida = Math.max(caida, pico - neto);
+    racha = c.status === 'lost' ? racha + 1 : 0;
+    const prob = c.legs.every(l => l.prob > 0) ? c.legs.reduce((a, l) => a * l.prob, 1) : null;
+    if (prob && c.hasRealOdds !== false) { ev += c.monto * (prob * c.comboOdds - 1); netoEv += x; nEv++; }
+    return { fecha: diaDe(c.resolvedAt || c.createdAt), neto };
+  });
+  const cuentas = MIS_CASAS.map(c => cuentaDe(c)).filter(Boolean);
+  const consignado = cuentas.reduce((a, x) => a + x.consignado, 0);
+  const clv = lista.map(clvDe).filter(x => x != null);
+  return { n: cerradas.length, neto, apostado, curva, caida, racha, ev, netoEv, nEv,
+    yield: apostado ? neto / apostado : null,
+    roi: consignado ? cuentas.reduce((a, x) => a + x.resultado, 0) / consignado : null,
+    clv: clv.length ? clv.reduce((a, x) => a + x, 0) / clv.length : null, nClv: clv.length };
+}
+const porciento = v => v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
+const colorDe = v => v == null || v === 0 ? 'var(--text)' : v > 0 ? 'var(--green)' : 'var(--red)';
+const cifraDS = (titulo, valor, color, nota) => `<div class="td-card" style="margin:0;padding:12px">
+  <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${titulo}</div>
+  <div style="font-family:var(--font-display);font-weight:800;font-size:20px;color:${color || 'var(--text)'}">${valor}</div>
+  ${nota ? `<div style="font-size:10px;color:var(--muted2)">${nota}</div>` : ''}</div>`;
+const rejilla = html => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">${html}</div>`;
+const caja = (titulo, html) => `<div class="chart-box"><div class="chart-box-header"><div class="chart-box-title">${titulo}</div></div>${html}</div>`;
+const vacio = (texto, boton) => `<div style="font-size:12px;color:var(--muted2);padding:6px 0">${texto}</div>${boton || ''}`;
+const botonDS = (texto, accion, principal) => `<button class="${principal ? 'combo-btn-primary' : 'combo-btn-secondary'}" onclick="${accion}">${texto}</button>`;
+const irA = pagina => `setPage('${pagina}', document.querySelector('.sb-item[data-page=${pagina}]'))`;
+
+function htmlRendimiento(m) {
+  return rejilla(
+    cifraDS('Yield', porciento(m.yield), colorDe(m.yield), 'ganancia sobre lo apostado') +
+    cifraDS('ROI sobre la base', porciento(m.roi), colorDe(m.roi), m.roi == null ? 'anota una consignación' : 'sobre lo consignado') +
+    cifraDS('Caída máxima', m.n ? pesos(m.caida) : '—', m.caida ? 'var(--amber)' : null, 'desde tu mejor momento') +
+    cifraDS('CLV promedio', porciento(m.clv), colorDe(m.clv), m.nClv ? `${m.nClv} apuestas · frente al cierre promedio` : 'solo ganador y goles 2.5 ya jugados'));
+}
+function pintarCurva(id, m) {
+  CHARTS_DS[id]?.destroy();
+  const lienzo = document.getElementById(id);
+  if (!lienzo || !window.Chart || !m.curva.length) return;
+  const acento = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  CHARTS_DS[id] = new Chart(lienzo, {
+    type: 'line',
+    data: { labels: m.curva.map(x => fechaCorta(x.fecha)), datasets: [{ label: 'Ganancia acumulada', data: m.curva.map(x => x.neto), borderColor: acento, backgroundColor: acento, tension: .25, pointRadius: 3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => pesos(c.parsed.y) } } }, scales: { y: { ticks: { callback: v => pesos(v) } } } }
+  });
+}
+const lienzoDS = id => `<div style="height:220px;position:relative"><canvas id="${id}" role="img" aria-label="Ganancia acumulada"></canvas></div>`;
+
+function filaValor(x, lista, i) {
+  const p = x.pick, d = dictamenDe(p.casa, p.prob, p);
+  return `<div onclick="mostrarValidacion(${lista}[${i}])" style="padding:10px 0;border-top:1px solid var(--border);cursor:pointer;font-size:12px">
+    <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:var(--text)">${x.f.home} vs ${x.f.away}</b>${etiquetaDictamen(d)}</div>
+    <div style="color:var(--accent2);font-weight:700">${p.label}</div>
+    <div style="color:var(--muted)">${x.f.league || ''} · ${x.f.date} ${x.f.time || ''}</div>
+    <div style="color:var(--muted2)">${MI_CASA} <b>${p.casa.toFixed(2)}</b> · probabilidad <b>${pctTxt(p.prob)}</b> · EV <b style="color:${colorDe(evDe(p))}">${porciento(evDe(p))}</b></div>
+    <div style="color:var(--muted)">Stake: ${d.texto === 'NO APOSTAR' ? 'no apostar' : textoStake(stakeDe(p.prob, p.casa))} · confianza ${confianzaDe(p).split(':')[0].toLowerCase()} · riesgo ${riesgoDe(p.prob).split(':')[0].toLowerCase()}</div>
+  </div>`;
+}
+const conValor = lista => lista.filter(x => tieneValor(x.pick) && !x.pick.raro && !x.pick.flojo).sort((a, b) => evDe(b.pick) - evDe(a.pick));
+const sinCuotasDS = () => vacio(`Aún no hay cuotas de ${MI_CASA} en este equipo, así que no se puede saber qué apuesta tiene valor.`, botonDS('Conectar o escribir cuotas', irA('config'), true));
+
+// ── Dashboard ────────────────────────────────────────────────
+function pintarResumen() {
+  const el = document.getElementById('dsResumen');
+  if (!el) return;
+  const prox = proximos(), m = metricas(STATE.trackedCombos || []), r = resumenDinero(STATE.trackedCombos || []);
+  const cuentas = MIS_CASAS.map(c => cuentaDe(c)).filter(Boolean);
+  const hoy = diaDe(Date.now());
+  PROXIMOS_DS = prox.slice(0, 6);
+  const actividad = [
+    ...(STATE.trackedCombos || []).map(c => ({ t: c.resolvedAt || c.createdAt, texto: `${ESTADOS[c.status] || ''} · ${c.n > 1 ? 'Combinada de ' + c.n : escaparHtml(c.legs[0]?.pick || 'Apuesta')}`, valor: c.monto ? pesos(c.status === 'pending' ? c.monto : resultadoDe(c)) : '' })),
+    ...MOVIMIENTOS.map(x => ({ t: x.fecha, texto: `${x.tipo === 'retiro' ? 'Retiro de' : 'Consignación a'} ${escaparHtml(x.casa)}`, valor: (x.tipo === 'retiro' ? '−' : '+') + pesos(x.monto) }))
+  ].sort((a, b) => String(b.t).localeCompare(String(a.t))).slice(0, 5);
+
+  el.innerHTML = rejilla(
+      cifraDS('Próximos partidos', prox.length, 'var(--accent)', `${prox.filter(f => f.date === hoy).length} hoy`) +
+      cifraDS('Oportunidades de valor', '<span id="dsNValor">…</span>', 'var(--accent2)', `con cuotas de ${MI_CASA}`) +
+      cifraDS('Base disponible', cuentas.length ? pesos(cuentas.reduce((a, x) => a + x.disponible, 0)) : '—', null, cuentas.length ? `en juego ${pesos(r.pendiente)}` : 'sin consignaciones') +
+      cifraDS('Rendimiento', porciento(m.yield), colorDe(m.yield), r.g + r.p ? `acierto ${r.g} de ${r.g + r.p}` : 'sin apuestas cerradas'))
+    + caja('Partidos destacados', PROXIMOS_DS.length ? PROXIMOS_DS.map((f, i) => `<div onclick="abrirAnalisis(refPartido(PROXIMOS_DS[${i}]))" style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--border);cursor:pointer;font-size:12px">
+        <span style="color:var(--text);font-weight:700">${f.home} vs ${f.away}<div style="font-size:10px;color:var(--muted);font-weight:400">${f.league || ''}</div></span>
+        <span style="color:var(--muted2);white-space:nowrap;text-align:right">${fechaCorta(f.date)}<div style="font-size:10px">${f.time || ''}</div></span></div>`).join('')
+        + `<div style="margin-top:8px">${botonDS('Ver todos', irA('fixtures'))}</div>`
+      : vacio('No hay partidos próximos cargados.', botonDS('Actualizar partidos', irA('fixtures'))))
+    + caja('Oportunidades de valor', '<div id="dsTopValor" style="font-size:12px;color:var(--muted)">Calculando…</div>')
+    + (m.n ? caja('Indicadores de rendimiento', htmlRendimiento(m) + lienzoDS('dsCurvaInicio')) : '')
+    + caja('Actividad reciente', actividad.length ? actividad.map(a => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:12px">
+        <span style="color:var(--muted2)">${a.texto}</span><b style="color:var(--text);white-space:nowrap">${a.valor}</b></div>`).join('')
+      : vacio('Todavía no hay apuestas ni movimientos.', botonDS('Anotar apuesta', 'nuevaApuesta()')));
+  pintarCurva('dsCurvaInicio', m);
+  setTimeout(() => {
+    const top = document.getElementById('dsTopValor'), n = document.getElementById('dsNValor');
+    if (!top || !n) return;
+    const buenas = conValor(opcionesConCuota());
+    VALOR_DS = buenas.slice(0, 5);
+    n.textContent = hayCuotasCasa() ? buenas.length : '—';
+    top.innerHTML = !hayCuotasCasa() ? sinCuotasDS()
+      : VALOR_DS.length ? VALOR_DS.map((x, i) => filaValor(x, 'VALOR_DS', i)).join('') + `<div style="margin-top:8px">${botonDS('Ver todas', irA('value'))}</div>`
+      : vacio('<b style="color:var(--red)">NO APOSTAR.</b> Ninguna opción tiene valor con las cuotas actuales.');
+  }, 30);
+}
+
+// ── Análisis de cuotas ───────────────────────────────────────
+function elegirPartidoCuotas(id) { PARTIDO_CUOTAS = id; pintarCuotas(); }
+function pintarCuotas() {
+  const el = document.getElementById('dsCuotas');
+  if (!el) return;
+  const lista = proximos();
+  if (!lista.length) { el.innerHTML = caja('Cuotas', vacio('No hay partidos próximos cargados.', botonDS('Actualizar partidos', irA('fixtures')))); return; }
+  const f = lista.find(x => idPartido(x) === PARTIDO_CUOTAS) || lista[0];
+  PARTIDO_CUOTAS = idPartido(f);
+  CUOTAS_DS = conCache(() => candidatos(f)).filter(p => !p.quitada && (p.casa || p.ref || p.prob >= 0.45))
+    .sort((a, b) => !!b.casa - !!a.casa || !!b.ref - !!a.ref || b.prob - a.prob).map(pick => ({ f, pick }));
+  const celda = (t, extra) => `<td style="padding:7px 8px;border-top:1px solid var(--border);white-space:nowrap;${extra || ''}">${t}</td>`;
+  const filas = CUOTAS_DS.map(({ pick: p }, i) => {
+    const cuota = p.casa || p.ref, d = dictamenDe(cuota, p.prob, p);
+    return `<tr onclick="mostrarValidacion(CUOTAS_DS[${i}])" style="cursor:pointer">
+      ${celda(p.label, 'color:var(--text);font-weight:700')}
+      ${celda(cuota ? `${cuota.toFixed(2)}<div style="font-size:9px;color:var(--muted)">${p.casa ? MI_CASA : 'promedio'}</div>` : '—')}
+      ${celda(cuota ? pctTxt(1 / cuota) : '—')}${celda(pctTxt(p.prob))}${celda(p.justa.toFixed(2))}
+      ${celda(cuota ? ((p.prob - (p.sinMargen ?? 1 / cuota)) * 100).toFixed(1) : '—')}
+      ${celda(cuota ? porciento(cuota * p.prob - 1) : '—', 'color:' + colorDe(cuota ? cuota * p.prob - 1 : null))}
+      ${celda(etiquetaDictamen(d))}</tr>`;
+  }).join('');
+  el.innerHTML = caja('Partido', `<select class="filter-select" style="width:100%" aria-label="Elegir partido" onchange="elegirPartidoCuotas(this.value)">
+      ${lista.map(x => `<option value="${escaparHtml(idPartido(x))}" ${x === f ? 'selected' : ''}>${x.date} ${x.time || ''} · ${escaparHtml(x.home)} vs ${escaparHtml(x.away)} (${escaparHtml(x.league || '')})</option>`).join('')}</select>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      ${botonDS('Análisis completo del partido', 'abrirAnalisis(refPartido(CUOTAS_DS[0]?.f || proximos()[0]))', true)}
+      ${botonDS('Escribir o cambiar cuotas', 'abrirCuotas(refPartido(CUOTAS_DS[0]?.f || proximos()[0]))')}
+    </div>`)
+    + caja('Mercados', !filas ? vacio('No hay datos suficientes de estos equipos.') : `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--muted2)">
+      <thead><tr style="text-align:left;font-size:10px;color:var(--muted);text-transform:uppercase">${['Opción', 'Cuota', 'Implícita', 'Estimada', 'Justa', 'Edge', 'EV', 'Dictamen'].map(t => `<th style="padding:4px 8px">${t}</th>`).join('')}</tr></thead>
+      <tbody>${filas}</tbody></table></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px">Toca una fila para ver los partidos que la respaldan. Las cuotas «promedio» son de varias casas, no de ${MI_CASA}. No hay datos de xG, lesiones ni alineaciones.</div>`);
+}
+
+// ── Value Betting ────────────────────────────────────────────
+function filtrarValor(campo, valor) { FILTRO_VALOR[campo] = valor; pintarValor(); }
+function pintarValor() {
+  const el = document.getElementById('dsValor');
+  if (!el) return;
+  const todas = opcionesConCuota();
+  if (!todas.length) { el.innerHTML = caja('Oportunidades', hayCuotasCasa() ? vacio('No hay cuotas para partidos que aún no se hayan jugado.') : sinCuotasDS()); return; }
+  const unicos = fn => [...new Set(todas.map(fn).filter(Boolean))].sort();
+  const selector = (campo, titulo, opciones) => `<label style="font-size:11px;color:var(--muted);flex:1;min-width:140px">${titulo}
+    <select class="filter-select" style="width:100%;margin-top:3px" onchange="filtrarValor('${campo}', this.value)"><option value="">Todos</option>
+      ${opciones.map(([v, t]) => `<option value="${escaparHtml(v)}" ${FILTRO_VALOR[campo] === v ? 'selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select></label>`;
+  const filtradas = todas.filter(x => (!FILTRO_VALOR.liga || x.f.league === FILTRO_VALOR.liga) && (!FILTRO_VALOR.mercado || x.pick.market === FILTRO_VALOR.mercado) && (!FILTRO_VALOR.fecha || x.f.date === FILTRO_VALOR.fecha));
+  const buenas = conValor(filtradas);
+  VALOR_DS = (FILTRO_VALOR.todas ? [...filtradas].sort((a, b) => evDe(b.pick) - evDe(a.pick)) : buenas).slice(0, 60);
+  el.innerHTML = caja('Filtros', `<div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${selector('liga', 'Competición', unicos(x => x.f.league).map(v => [v, v]))}
+      ${selector('mercado', 'Mercado', unicos(x => x.pick.market).map(v => [v, NOMBRE_MEJOR[v] || v]))}
+      ${selector('fecha', 'Fecha', unicos(x => x.f.date).map(v => [v, fechaCorta(v)]))}
+    </div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted2);margin-top:10px">
+      <input type="checkbox" ${FILTRO_VALOR.todas ? 'checked' : ''} onchange="filtrarValor('todas', this.checked)"> Mostrar también las que no tienen valor</label>`)
+    + caja(`Clasificación por valor esperado (${buenas.length} con valor)`, VALOR_DS.length ? VALOR_DS.map((x, i) => filaValor(x, 'VALOR_DS', i)).join('')
+      : vacio('<b style="color:var(--red)">NO APOSTAR.</b> Ninguna opción tiene valor con estos filtros.'));
+}
+
+// ── Bankroll ─────────────────────────────────────────────────
+function calcularStake() {
+  const prob = numeroDe(document.getElementById('bkProb').value) / 100, cuota = numeroDe(document.getElementById('bkCuota').value);
+  const el = document.getElementById('bkStake');
+  if (!(prob > 0 && prob < 1 && cuota > 1)) { el.innerHTML = 'Escribe la probabilidad (de 1 a 99) y la cuota.'; return; }
+  const d = dictamenDe(cuota, prob);
+  el.innerHTML = `${etiquetaDictamen(d)} · EV ${porciento(prob * cuota - 1)} · cuota justa ${(1 / prob).toFixed(2)}<br>Stake recomendado: <b style="color:var(--text)">${textoStake(stakeDe(prob, cuota))}</b>`;
+}
+function pintarBankroll() {
+  const el = document.getElementById('dsBankroll');
+  if (!el) return;
+  const todas = STATE.trackedCombos || [], m = metricas(todas), r = resumenDinero(todas), base = baseDisponible();
+  const hoy = diaDe(Date.now()), hace7 = diaDe(Date.now() - 6 * 86400e3);
+  const deHoy = todas.filter(c => c.monto && diaDe(c.createdAt) === hoy).reduce((a, c) => a + c.monto, 0);
+  const semana = todas.filter(c => (c.status === 'won' || c.status === 'lost') && diaDe(c.resolvedAt || c.createdAt) >= hace7).reduce((a, c) => a + resultadoDe(c), 0);
+  const limite = base * AJUSTES.semanal / 100;
+  const avisos = [
+    base && limite && -semana >= limite ? `En 7 días perdiste ${pesos(-semana)}, más que tu límite de ${pesos(limite)}. Haz una pausa.` : '',
+    m.racha >= 4 ? `Llevas ${m.racha} pérdidas seguidas. No subas la apuesta para recuperar.` : '',
+    base && r.pendiente > base * 0.1 ? `Tienes en juego ${pesos(r.pendiente)}: es más del 10% de tu base.` : ''
+  ].filter(Boolean);
+  const campo = 'class="filter-select" style="width:100%;margin-top:3px" inputmode="decimal" oninput="calcularStake()"';
+  const cifra = (t, v, color) => cifraDS(t, v, color);
+  el.innerHTML = avisos.map(a => `<div class="chart-box" style="border-color:var(--amber);color:var(--amber);font-size:13px;font-weight:700">${a}</div>`).join('')
+    + htmlBase(cifra)
+    + caja('Unidades y stake', rejilla(
+        cifraDS('1 unidad', base ? pesos(base * AJUSTES.unidad / 100) : '—', 'var(--accent)', `${AJUSTES.unidad}% de tu base`) +
+        cifraDS('Máximo por apuesta', base ? pesos(base * TOPE_APUESTA) : (TOPE_APUESTA * 100) + '%', null, `${(TOPE_APUESTA * 100).toFixed(1)}% de la base`) +
+        cifraDS('Kelly fraccionario', KELLY_FRACCION === 0.5 ? '½' : KELLY_FRACCION === 0.125 ? '⅛' : '¼', null, `ventaja mínima ${(VENTAJA_MINIMA * 100).toFixed(1)}%`))
+      + `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <label style="flex:1;min-width:130px;font-size:11px;color:var(--muted)">Probabilidad estimada (%)<input id="bkProb" ${campo} placeholder="55"></label>
+        <label style="flex:1;min-width:130px;font-size:11px;color:var(--muted)">Cuota<input id="bkCuota" ${campo} placeholder="2.00"></label></div>
+      <div id="bkStake" style="font-size:12px;color:var(--muted2);margin-top:8px">Escribe la probabilidad (de 1 a 99) y la cuota.</div>`)
+    + caja('Exposición', rejilla(
+        cifraDS('Apostado hoy', pesos(deHoy)) + cifraDS('En juego', pesos(r.pendiente), 'var(--amber)') +
+        cifraDS('Últimos 7 días', pesos(semana), colorDe(semana), base ? `límite de pérdida ${pesos(limite)}` : '')))
+    + caja('Rentabilidad acumulada', htmlRendimiento(m) + (m.curva.length ? lienzoDS('dsCurvaBase') : vacio('Aparece cuando cierres apuestas con monto.')));
+  pintarCurva('dsCurvaBase', m);
+}
+
+// ── Historial: indicadores ───────────────────────────────────
+function htmlIndicadores(lista) {
+  const m = metricas(lista);
+  if (!m.n) return '';
+  return tituloSeccion('Indicadores') + htmlRendimiento(m)
+    + (m.nEv ? `<div style="font-size:12px;color:var(--muted2);margin-top:8px">En ${m.nEv} apuestas con probabilidad anotada, lo esperado era <b>${pesos(m.ev)}</b> y van <b style="color:${colorDe(m.netoEv)}">${pesos(m.netoEv)}</b>. Con pocas apuestas la diferencia es sobre todo suerte.</div>` : '')
+    + lienzoDS('dsCurvaHist');
+}
+
+// ── Configuración ────────────────────────────────────────────
+function guardarAjustes() {
+  const v = id => numeroDe(document.getElementById(id).value);
+  aplicarAjustes({ ventaja: v('cfgVentaja'), tope: v('cfgTope'), kelly: v('cfgKelly'), unidad: v('cfgUnidad'), semanal: v('cfgSemanal') });
+  localStorage.setItem('fsp_ajustes', JSON.stringify(AJUSTES));
+  showToast('Ajustes guardados');
+  pintarConfig();
+}
+function conectarOddsDesdeAjustes() {
+  const v = document.getElementById('cfgOdds').value.trim();
+  if (!v) return;
+  localStorage.setItem('fsp_odds_key', v);
+  showToast('Clave guardada en este equipo');
+  actualizarCuotasAuto().then(pintarConfig);
+  pintarConfig();
+}
+function pintarConfig() {
+  const el = document.getElementById('dsConfig');
+  if (!el) return;
+  const fila = (titulo, control) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:12px;color:var(--muted2)"><span>${titulo}</span>${control}</label>`;
+  const numero = (id, valor, min, max, paso) => `<input id="${id}" type="number" class="filter-select" style="width:90px" min="${min}" max="${max}" step="${paso}" value="${valor}">`;
+  const tiene = k => !!localStorage.getItem(k);
+  const estado = ok => ok ? '<b style="color:var(--green)">conectada</b>' : '<span style="color:var(--muted)">sin conectar</span>';
+  const botones = html => `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${html}</div>`;
+  el.innerHTML = caja('Preferencias', fila('Casa de apuestas', `<select class="filter-select" onchange="elegirCasa(this.value);pintarConfig()">${CASAS.map(c => `<option ${c === MI_CASA ? 'selected' : ''}>${c}</option>`).join('')}</select>`)
+      + botones(botonDS('Cambiar tema', 'openThemePicker()')))
+    + caja('Parámetros de análisis y riesgo',
+        fila('Ventaja mínima para apostar (%)', numero('cfgVentaja', AJUSTES.ventaja, 0, 20, 0.5)) +
+        fila('Máximo por apuesta (% de la base)', numero('cfgTope', AJUSTES.tope, 0.5, 10, 0.5)) +
+        fila('Fracción de Kelly', `<select id="cfgKelly" class="filter-select">${[[0.125, '⅛ (muy prudente)'], [0.25, '¼ (recomendado)'], [0.5, '½ (arriesgado)']].map(([v, t]) => `<option value="${v}" ${AJUSTES.kelly === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`) +
+        fila('Tamaño de 1 unidad (% de la base)', numero('cfgUnidad', AJUSTES.unidad, 0.25, 5, 0.25)) +
+        fila('Límite de pérdida semanal (% de la base)', numero('cfgSemanal', AJUSTES.semanal, 1, 50, 1)) +
+        botones(botonDS('Guardar ajustes', 'guardarAjustes()', true)))
+    + caja('Fuentes de información',
+        `<div style="font-size:12px;color:var(--muted2);margin-bottom:8px">Partidos, resultados y cuotas promedio: football-data.co.uk (automático).</div>`
+        + fila(`Cuotas de ${MI_CASA} (OddsPapi)`, `<span>${estado(tiene('fsp_odds_key'))}</span>`)
+        + (tiene('fsp_odds_key') ? botones(botonDS('Actualizar cuotas', 'actualizarCuotasAuto().then(pintarConfig)') + botonDS('Quitar clave', 'desconectarCuotas();pintarConfig()'))
+          : botones(`<input id="cfgOdds" type="password" autocomplete="off" class="filter-select" placeholder="Clave de OddsPapi" style="flex:1;min-width:180px">` + botonDS('Conectar', 'conectarOddsDesdeAjustes()')))
+        + (AUTO_ESTADO ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">${escaparHtml(AUTO_ESTADO)}</div>` : '')
+        + fila('Análisis con IA (Gemini)', `<span>${estado(tiene('fsp_gemini_key'))}</span>`) + botones(botonDS('Poner o cambiar clave de IA', 'openApiKeyModal(pintarConfig)'))
+        + fila('Telegram', `<span>${estado(tiene('fsp_telegram_token'))}</span>`) + botones(botonDS('Configurar Telegram', 'formularioTelegram()')))
+    + caja('Tus datos', `<div style="font-size:12px;color:var(--muted2)">Se guardan solo en este equipo. Las claves no van en la copia.</div>`
+      + botones(botonDS('Guardar copia', 'descargarDatos()') + botonDS('Cargar copia', "document.getElementById('cfgArchivo').click()")
+        + `<input id="cfgArchivo" type="file" accept=".json" style="display:none" onchange="cargarDatos(this)">`
+        + botonDS('Actualizar datos', irA('update')) + botonDS('Buscar nueva versión', 'revisarActualizacion(true)')));
+}
+
 // ── Telegram y Sharpods ──────────────────────────────────────
 // La clave del bot se guarda solo en este equipo (no va en la copia de seguridad).
 const leerTelegram = () => ({ token: localStorage.getItem('fsp_telegram_token') || '', chat: localStorage.getItem('fsp_telegram_chat') || '' });
@@ -7798,7 +8189,7 @@ const leerTelegram = () => ({ token: localStorage.getItem('fsp_telegram_token') 
 function textoCombo(c) {
   const legs = c.legs.map((l, i) => `${i + 1}. ${l.home}${l.away ? ' vs ' + l.away : ''}${l.date ? ` (${l.date})` : ''}\n   ${l.pick}${l.odds ? ' @' + (+l.odds).toFixed(2) : ''}`);
   const prob = c.comboProb || (c.legs.every(l => l.prob > 0) ? c.legs.reduce((a, l) => a * l.prob, 1) : null);
-  return `🎯 ${c.legs.length > 1 ? 'Combinada de ' + c.legs.length : 'Apuesta sencilla'} · cuota ${(+c.comboOdds).toFixed(2)}\n\n${legs.join('\n')}`
+  return `${c.legs.length > 1 ? 'Combinada de ' + c.legs.length : 'Apuesta sencilla'} · cuota ${(+c.comboOdds).toFixed(2)}\n\n${legs.join('\n')}`
     + (prob ? `\n\nProbabilidad estimada: ${Math.round(prob * 100)}%` : '') + '\n\nNo es una garantía. Solo mayores de 18.';
 }
 // Solo aciertos: los montos no se publican.
@@ -7806,7 +8197,7 @@ function textoResumen() {
   const cerradas = (STATE.trackedCombos || []).filter(c => c.status === 'won' || c.status === 'lost');
   const g = cerradas.filter(c => c.status === 'won').length;
   if (!cerradas.length) return '';
-  return `📈 Mis estadísticas\n\nApuestas cerradas: ${cerradas.length}\nGanadas: ${g}\nPerdidas: ${cerradas.length - g}\nAcierto: ${Math.round(100 * g / cerradas.length)}%\nCuota promedio: ${(cerradas.reduce((a, c) => a + +c.comboOdds, 0) / cerradas.length).toFixed(2)}`;
+  return `Mis estadísticas\n\nApuestas cerradas: ${cerradas.length}\nGanadas: ${g}\nPerdidas: ${cerradas.length - g}\nAcierto: ${Math.round(100 * g / cerradas.length)}%\nCuota promedio: ${(cerradas.reduce((a, c) => a + +c.comboOdds, 0) / cerradas.length).toFixed(2)}`;
 }
 
 async function enviarTelegram(texto) {
@@ -7825,7 +8216,7 @@ function formularioTelegram() {
   const campo = 'width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px;font-size:13px;margin-top:3px;box-sizing:border-box';
   campoDe('matchModalBox').innerHTML = `
     <button class="modal-close" onclick="closeModal()">✕</button>
-    <div style="font-size:16px;font-weight:900;color:var(--text)">📨 Conectar Telegram</div>
+    <div style="font-size:16px;font-weight:900;color:var(--text)">Conectar Telegram</div>
     <ol style="font-size:12px;color:var(--muted2);line-height:1.6;padding-left:18px">
       <li>En Telegram abre <b>@BotFather</b>, escribe /newbot y copia la clave (token) que te da.</li>
       <li>Crea tu canal público y agrega ese bot como administrador.</li>
@@ -7833,7 +8224,7 @@ function formularioTelegram() {
     </ol>
     <label style="display:block;font-size:11px;color:var(--muted)">Clave del bot<input id="tgToken" type="password" autocomplete="off" style="${campo}" value="${escaparHtml(token)}"></label>
     <label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">Canal<input id="tgChat" style="${campo}" placeholder="@micanal" value="${escaparHtml(chat)}"></label>
-    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarTelegram()">💾 Guardar</button>
+    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarTelegram()">Guardar</button>
     ${token ? '<button class="combo-btn-secondary" style="width:100%;margin-top:8px" onclick="quitarTelegram()">Desconectar</button>' : ''}`;
   campoDe('matchModal').style.display = 'flex';
 }
@@ -7855,7 +8246,7 @@ function quitarTelegram() {
 
 // Sharpods no tiene conexión directa: se copia el texto y se abre la página.
 function paraSharpods(texto) {
-  navigator.clipboard?.writeText(texto).then(() => showToast('📋 Copiado: pégalo en Sharpods'), () => showToast('No se pudo copiar'));
+  navigator.clipboard?.writeText(texto).then(() => showToast('Copiado: pégalo en Sharpods'), () => showToast('No se pudo copiar'));
   window.open('https://app.sharpods.com/', '_blank', 'noopener');
 }
 
@@ -7863,7 +8254,7 @@ function paraSharpods(texto) {
 // No incluye las claves de Gemini ni de OddsPapi.
 async function descargarDatos() {
   const nombre = `apuestas_${new Date().toISOString().slice(0, 10)}.json`;
-  const texto = JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, movimientos: MOVIMIENTOS, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO }, null, 1);
+  const texto = JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, movimientos: MOVIMIENTOS, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO, ajustes: AJUSTES }, null, 1);
   const cap = window.Capacitor;
   try {
     if (cap?.isNativePlatform?.()) {
@@ -7897,6 +8288,7 @@ async function cargarDatos(input) {
     }
     STATE.trackedCombos = [...porId.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     Object.assign(MIS_CUOTAS, datos.misCuotas || {});
+    if (datos.ajustes) { aplicarAjustes(datos.ajustes); localStorage.setItem('fsp_ajustes', JSON.stringify(AJUSTES)); }
     Object.assign(CUOTAS_INFO, datos.cuotasInfo || {});
     localStorage.setItem('fsp_cuotas_info', JSON.stringify(CUOTAS_INFO));
     saveCombos_persist();
@@ -7958,8 +8350,8 @@ function renderComboHistory() {
         <button class="combo-btn-primary" style="flex:1" onclick="resolveCombo('${c.id}','won')">🟢 Se cumplió</button>
         <button class="auth-btn danger" style="flex:1;margin-top:0;padding:7px" onclick="resolveCombo('${c.id}','lost')">🔴 No se cumplió</button>
       ` : `<span style="font-size:11px;font-weight:700;color:var(--muted2)">${ESTADOS[c.status] || ''}</span>`}
-      <button class="combo-btn-secondary" style="margin-left:auto" onclick="enviarTelegram(textoCombo(STATE.trackedCombos.find(x => x.id === '${c.id}')))">📨 Telegram</button>
-      <button class="combo-btn-secondary" onclick="editarApuesta('${c.id}')">✏️ Monto y casa</button>
+      <button class="combo-btn-secondary" style="margin-left:auto" onclick="enviarTelegram(textoCombo(STATE.trackedCombos.find(x => x.id === '${c.id}')))">Telegram</button>
+      <button class="combo-btn-secondary" onclick="editarApuesta('${c.id}')">Monto y casa</button>
       <button onclick="if(confirm('¿Quitar esta apuesta del historial?'))deleteTrackedCombo('${c.id}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;text-decoration:underline">Quitar</button>
     </div>
   </div>`;
@@ -7967,7 +8359,7 @@ function renderComboHistory() {
   const pendientes = all.filter(c => c.status === 'pending'), cerradas = all.filter(c => c.status !== 'pending');
   return htmlBase(cifra) + `<div class="chart-box" style="margin-bottom:16px">
     <div class="chart-box-header">
-      <div class="chart-box-title">📊 Mis apuestas</div>
+      <div class="chart-box-title">Mis apuestas</div>
       ${r.g + r.p ? `<span style="font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--accent)">${Math.round(100 * r.g / (r.g + r.p))}% acierto (${r.g}/${r.g + r.p})</span>` : ''}
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
@@ -7977,12 +8369,13 @@ function renderComboHistory() {
       ${cifra('Apostado y cerrado', pesos(r.apostado), 'var(--text)')}
       ${cifra('En juego', pesos(r.pendiente), 'var(--amber)')}
     </div>
+    ${htmlIndicadores(all)}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button class="combo-btn-primary" onclick="nuevaApuesta()">🧾 Anotar apuesta</button>
-      <button class="combo-btn-secondary" onclick="enviarTelegram(textoResumen())">📈 Publicar mi acierto</button>
-      <button class="combo-btn-secondary" onclick="formularioTelegram()">⚙️ Telegram</button>
-      <button class="combo-btn-secondary" onclick="descargarDatos()">⬇️ Guardar copia</button>
-      <button class="combo-btn-secondary" onclick="document.getElementById('apArchivo').click()">⬆️ Cargar copia</button>
+      <button class="combo-btn-primary" onclick="nuevaApuesta()">Anotar apuesta</button>
+      <button class="combo-btn-secondary" onclick="enviarTelegram(textoResumen())">Publicar mi acierto</button>
+      <button class="combo-btn-secondary" onclick="formularioTelegram()">Telegram</button>
+      <button class="combo-btn-secondary" onclick="descargarDatos()">Guardar copia</button>
+      <button class="combo-btn-secondary" onclick="document.getElementById('apArchivo').click()">Cargar copia</button>
       <input id="apArchivo" type="file" style="display:none" onchange="cargarDatos(this)">
     </div>
     ${tablaResumen('Por casa de apuestas', all, c => c.casa || 'Sin casa')}
@@ -8002,6 +8395,7 @@ function renderComboHistoryPage() {
   const container = document.getElementById('comboHistoryPage');
   if (!container) return;
   container.innerHTML = renderComboHistory();
+  pintarCurva('dsCurvaHist', metricas(STATE.trackedCombos || []));
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -8047,9 +8441,9 @@ function openTopDetail(key, i) {
     .sort((a, b) => !!b.casa - !!a.casa || b.prob - a.prob).filter(p => p.prob >= 0.4 || key === 'winLocal').slice(0, 3)
     .map(pick => ({ f: fx, pick }));
   const cuotas = !CUOTAS_TOP.length ? '' : `<div style="margin-bottom:12px">
-      <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:4px">💲 Cuotas</div>
+      <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:4px">Cuotas</div>
       ${CUOTAS_TOP.map(({ pick: p }, j) => `<div onclick="conVolver(() => mostrarValidacion(CUOTAS_TOP[${j}]))" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:12px;cursor:pointer">
-        <span style="color:var(--accent2);font-weight:700">🔍 ${p.label} · ${Math.round(p.prob * 100)}%</span>
+        <span style="color:var(--accent2);font-weight:700">${p.label} · ${Math.round(p.prob * 100)}%</span>
         <span style="color:var(--muted2);text-align:right">${cuotaVista(p)}</span></div>`).join('')}
     </div>`;
 
@@ -8199,7 +8593,7 @@ function renderGlobalTop5() {
   <div class="chart-box" style="margin-bottom:18px">
     <div class="chart-box-header">
       <div style="flex:1">
-        <div class="chart-box-title">🏅 Top estadísticas${activeFilters?' — '+activeFilters:''}</div>
+        <div class="chart-box-title">Top estadísticas${activeFilters?' — '+activeFilters:''}</div>
         <div class="chart-box-sub">Desliza cada lista y toca un partido · ${fixtures.length} partido${fixtures.length!==1?'s':''} analizados</div>
       </div>
       <button onclick="exportTopStatsExcel()"
@@ -8702,9 +9096,9 @@ function openUserMenu() {
       <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${u?.role||''} · ${SUPABASE_CONFIGURED?'Supabase':'Local'}</div>
     </div>
     ${isAdmin?`<button onclick="closeUserMenu();openUserMgmt()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">👥 Gestionar usuarios</button>`:''}
-    <button onclick="authChangePassword()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">🔑 Cambiar contraseña</button>
-    <button onclick="closeUserMenu();openApiKeyModal()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">🤖 Configurar IA (Gemini)</button>
-    <button onclick="closeUserMenu();openThemePicker()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">🎨 Elegir tema</button>
+    <button onclick="authChangePassword()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">Cambiar contraseña</button>
+    <button onclick="closeUserMenu();openApiKeyModal()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">Configurar IA (Gemini)</button>
+    <button onclick="closeUserMenu();openThemePicker()" style="width:100%;text-align:left;background:none;border:none;color:var(--text);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background='none'">Elegir tema</button>
     <hr style="border:none;border-top:1px solid var(--border);margin:6px 0">
     <button onclick="authLogout()" style="width:100%;text-align:left;background:none;border:none;color:var(--red);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--font-body);font-size:13px" onmouseover="this.style.background='rgba(255,128,102,.08)'" onmouseout="this.style.background='none'">🚪 Cerrar sesión</button>
   `;
@@ -9279,7 +9673,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
     </div>
     <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-bottom:16px">
-      <div style="font-size:12px;font-weight:700;color:var(--muted2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">➕ Crear usuario</div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">Crear usuario</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <div><label class="auth-label">Usuario</label><input class="auth-input" id="newUsername" type="text" placeholder="usuario" style="font-size:12px;padding:8px 10px"></div>
         <div><label class="auth-label">Contraseña</label><input class="auth-input" id="newPassword" type="password" placeholder="mínimo 6 chars" style="font-size:12px;padding:8px 10px"></div>
