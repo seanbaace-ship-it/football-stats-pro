@@ -4204,24 +4204,13 @@ Victorias ${home}: ${h2hHomeWins} | Empates: ${h2hDraws} | Victorias ${away}: ${
 Corners promedio H2H: ${avgCornersH2H}/partido
 Ultimos resultados: ${h2hText || 'Sin datos'}
 
-INSTRUCCIONES — primero analiza el contexto y SOLO DESPUÉS saca conclusiones.
-Máximo 220 palabras en total, sin tablas y sin repetir las cifras de arriba:
-
-**1. ANÁLISIS DE CONTEXTO**
-3-4 líneas: forma y racha, rendimiento como local/visitante, goles, disciplina y H2H.
-
-**2. PICKS RECOMENDADOS**
-Una línea por mercado: Pick | por qué (muy breve) | Confianza 🟢/🟡/🔴
-- **1X2:**
-- **Over/Under 2.5:**
-- **BTTS:**
-- **Corners:** (Over o Under + número)
-- **Tarjetas:** (Over o Under + número)
-
-**3. MEJOR OPCIÓN**
-Una frase en negrita.
-
-Basa todo SOLO en los datos de arriba, sin inventar.`
+INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
+**1. Encuentro** (partido, competición, fecha).
+**2. Diagnóstico deportivo**: 3 líneas.
+**3. Estadística**: lo más relevante de los datos.
+**4. Cuotas**: solo si arriba hay cuotas: implícita, estimada, cuota justa, edge y EV. Si no hay, dilo.
+**5. Riesgo**: incertidumbre, qué puede cambiarlo y escenarios en contra.
+**6. Dictamen**: mercado, NO APOSTAR / VALOR BAJO / VALOR MODERADO / VALOR INTERESANTE, cuota mínima aceptable, probabilidad, EV y confianza del análisis. Si no hay valor, no elijas ningún mercado.`
 
   const resEl = document.getElementById('predAiResponse');
   resEl.innerHTML = `<div class="ai-panel"><div class="ai-badge">🤖 Gemini analizando...</div><div class="ai-typing"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div></div>`;
@@ -5498,6 +5487,79 @@ async function bajarCuotas(fixtures, casa, key, guardados) {
 
 // ── Cuotas de mi casa de apuestas ────────────────────────────
 const MIN_COMBO_ODDS = 1.45;
+const VENTAJA_MINIMA = 0.02; // con menos de 2% de valor esperado no se apuesta
+const TOPE_APUESTA = 0.03;   // nunca más del 3% de la base en una apuesta
+const tieneValor = p => !!p.casa && p.casa * p.prob - 1 >= VENTAJA_MINIMA;
+
+function dictamenDe(cuota, prob, { raro, flojo } = {}) {
+  if (!cuota) return { texto: 'SIN CUOTA', color: 'var(--muted2)', nota: 'sin la cuota no se puede saber si hay valor' };
+  const ev = cuota * prob - 1;
+  const no = nota => ({ texto: 'NO APOSTAR', color: 'var(--red)', nota });
+  if (flojo) return no('hay muy pocos datos o un equipo casi nunca la cumple');
+  if (raro) return no('la diferencia con la casa es demasiado grande: lo probable es que el cálculo esté mal');
+  if (ev < 0) return no('paga menos de lo justo');
+  if (ev < VENTAJA_MINIMA) return no('la ventaja es demasiado pequeña');
+  return ev < 0.05 ? { texto: 'VALOR BAJO', color: 'var(--amber)', nota: 'oportunidad marginal' }
+    : ev < 0.10 ? { texto: 'VALOR MODERADO', color: 'var(--green)', nota: 'hay ventaja según el cálculo' }
+    : { texto: 'VALOR INTERESANTE', color: 'var(--green)', nota: 'ventaja alta según el cálculo; revisa que la cuota siga así' };
+}
+const etiquetaDictamen = d => `<b style="color:${d.color}">${d.texto}</b>`;
+const conSigno = v => (v >= 0 ? '+' : '−') + pesos(Math.abs(v));
+
+// Qué tanto fiarse del cálculo (no es la probabilidad de ganar).
+function confianzaDe(p) {
+  if (p.segunMercado) return 'Media: en este mercado se probó con unos 9.000 partidos, sin ganancia demostrada';
+  const n = p.local ? p.local.n + p.visita.n : 0;
+  return !p.local || n >= 20 ? 'Baja: este mercado no se ha podido probar con cuotas pasadas' : 'Muy baja: pocos partidos y sin prueba con cuotas pasadas';
+}
+const riesgoDe = prob => `${prob >= 0.65 ? 'Medio' : prob >= 0.5 ? 'Alto' : 'Muy alto'}: se pierde cerca de ${Math.round((1 - prob) * 100)} de cada 100 veces`;
+
+function fechaCuota(p) {
+  let t = null;
+  if (p.casa) t = cuotaAuto(claveCuota(p.f, p)) === p.casa ? AUTO_CUOTAS[MI_CASA].ts : null;
+  else if (p.ref) try { t = JSON.parse(localStorage.getItem('fsp_fixtures_meta')).sourceLastModified; } catch {}
+  return t ? new Date(t).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : p.casa ? 'escrita a mano' : '';
+}
+
+function htmlDictamen(f, p) {
+  const cuota = p.casa || p.ref || null;
+  const d = dictamenDe(cuota, p.prob, p);
+  const implicita = cuota ? 1 / cuota : null;
+  const fecha = cuota ? fechaCuota({ ...p, f }) : '';
+  const fila = (a, b) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:12px"><span style="color:var(--muted)">${a}</span><b style="color:var(--text);text-align:right">${b}</b></div>`;
+  return `<div class="td-card" style="margin:8px 0">
+    <div style="font-size:12px;color:var(--muted)">Dictamen</div>
+    <div style="font-size:19px;font-weight:900;color:${d.color}">${d.texto}</div>
+    <div style="font-size:11px;color:var(--muted2);margin-bottom:8px">${d.nota}.</div>
+    ${fila('Cuota disponible', cuota ? `${cuota.toFixed(2)} · ${p.casa ? MI_CASA : 'promedio de casas, no ' + MI_CASA}` : 'no hay')}
+    ${fecha ? fila('Cuota consultada', fecha) : ''}
+    ${fila('Probabilidad implícita', implicita ? pctTxt(implicita) : '—')}
+    ${fila('Implícita sin margen', p.sinMargen ? pctTxt(p.sinMargen) : '—')}
+    ${fila('Probabilidad estimada', pctTxt(p.prob))}
+    ${fila('Cuota justa', p.justa.toFixed(2))}
+    ${fila('Cuota mínima aceptable', minimoDe(p).toFixed(2))}
+    ${fila('Edge', cuota ? ((p.prob - (p.sinMargen ?? implicita)) * 100).toFixed(1) + ' puntos' : '—')}
+    ${fila('EV por cada $10.000', cuota ? conSigno(10000 * (cuota * p.prob - 1)) : '—')}
+    ${fila('Confianza del análisis', confianzaDe(p))}
+    ${fila('Riesgo', riesgoDe(p.prob))}
+    <div style="font-size:10px;color:var(--muted);margin-top:6px">La app no tiene lesiones, sanciones, alineaciones ni xG: revísalos antes, porque pueden cambiar el resultado.</div>
+  </div>`;
+}
+
+function htmlDictamenCombo(c) {
+  const raro = c.detalle?.some(x => x.pick.raro), flojo = c.detalle?.some(x => x.pick.flojo);
+  const cuota = c.hasRealOdds ? c.comboOdds : null;
+  const d = dictamenDe(cuota, c.comboProb, { raro, flojo });
+  return `<div class="td-card" style="margin:0 0 12px">
+    <div style="font-size:19px;font-weight:900;color:${d.color}">${d.texto}</div>
+    <div style="font-size:11px;color:var(--muted2)">${d.nota}.</div>
+    <div style="font-size:12px;color:var(--text);margin-top:6px;line-height:1.6">
+      ${cuota ? `EV por cada $10.000: <b>${conSigno(10000 * (cuota * c.comboProb - 1))}</b> (en promedio vuelven ${pesos(10000 * cuota * c.comboProb)}).<br>` : ''}
+      Cuota mínima aceptable para la combinada: <b>${((1 + VENTAJA_MINIMA) / c.comboProb).toFixed(2)}</b>.<br>
+      Riesgo ${riesgoDe(c.comboProb).toLowerCase()}. Combinar multiplica la varianza; los partidos se calculan como independientes.
+    </div>
+  </div>`;
+}
 const CASAS = ['Betplay', 'Rushbet', 'Betsson', 'Betano', 'Stake'];
 let MIS_CUOTAS = JSON.parse(localStorage.getItem('fsp_mis_cuotas') || '{}');
 let MI_CASA = localStorage.getItem('fsp_mi_casa') || CASAS[0];
@@ -5612,6 +5674,14 @@ function calcularCandidatos(f) {
     } else if (refCuota) {
       mercado = 1 / refCuota;
     }
+    // Implícita de la cuota que se ofrece, sin el margen de esa casa.
+    let sinMargen = null;
+    if (p.market === '1x2') {
+      const tres = [f.home, null, f.away].map(e => casaDe(e ? '1X2 — Gana ' + e : '1X2 — Empate'));
+      if (casa) sinMargen = tres.every(Boolean) ? (1 / casa) / tres.reduce((a, c) => a + 1 / c, 0) : null;
+      else if (refCuota && o.h && o.d && o.a) sinMargen = (1 / refCuota) / (1 / o.h + 1 / o.d + 1 / o.a);
+    } else if (casa) sinMargen = op && casaDe(op) ? (1 / casa) / (1 / casa + 1 / casaDe(op)) : null;
+    else if (refCuota && op && ref[op]) sinMargen = (1 / refCuota) / (1 / refCuota + 1 / ref[op]);
     const modelo = p.modelo ?? null;
     // 1X2 y goles 2.5: probando 9.000 partidos, las cuotas promedio sin el margen
     // de las casas acertaron más que las estadísticas y que la mezcla de ambos.
@@ -5625,9 +5695,9 @@ function calcularCandidatos(f) {
     const raro = !!casa && (delMercado ? casa * prob > 1.15 : modelo != null && modelo - 1 / casa > 0.15);
     const flojo = equipoFlojo(f, p);
     const quitada = !!infoCuota(claveCuota(f, p))?.no;
-    return { ...p, flojo, quitada, modelo, mercado, segunMercado: !!delMercado, prob, casa: casa || null, ref: refCuota, cuota: casa || refCuota,
+    return { ...p, flojo, quitada, modelo, mercado, sinMargen, segunMercado: !!delMercado, prob, casa: casa || null, ref: refCuota, cuota: casa || refCuota,
       hasRealOdds: !!(casa || refCuota), justa: 1 / prob, raro,
-      conviene: !!casa && casa >= MIN_COMBO_ODDS && casa * prob > 1 && !raro && !flojo && !quitada };
+      conviene: !!casa && casa >= MIN_COMBO_ODDS && casa * prob - 1 >= VENTAJA_MINIMA && !raro && !flojo && !quitada };
   }).filter(Boolean);
 }
 
@@ -5891,7 +5961,7 @@ const nombreMercado = p => ({
 }[p.market] || p.market);
 
 const pctTxt = v => v == null ? '—' : Math.round(v * 100) + '%';
-const minimoDe = p => Math.max(MIN_COMBO_ODDS, p.justa);
+const minimoDe = p => Math.max(MIN_COMBO_ODDS, p.justa * (1 + VENTAJA_MINIMA));
 
 function porQue({ f, pick: p }) {
   const lineas = [];
@@ -5904,7 +5974,7 @@ function porQue({ f, pick: p }) {
   lineas.push(p.segunMercado
     ? `Estimado: ${pctTxt(p.prob)}, según las cuotas del mercado sin el margen de las casas, que en la prueba con partidos pasados acertaron más${p.modelo != null ? ` que las estadísticas (aquí dan ${pctTxt(p.modelo)})` : ''}.`
     : `Estadísticas: ${pctTxt(p.modelo)} · Mercado: ${pctTxt(p.mercado)} · Estimado final: ${pctTxt(p.prob)}.`);
-  if (p.casa) lineas.push(`${MI_CASA} paga ${p.casa.toFixed(2)} y haría falta al menos ${p.justa.toFixed(2)}: ${p.raro ? 'la diferencia es demasiado grande, desconfía' : p.casa * p.prob > 1 ? 'la cuota está a favor' : 'la cuota paga menos de lo que debería'}.`);
+  if (p.casa) lineas.push(`${MI_CASA} paga ${p.casa.toFixed(2)} y haría falta al menos ${p.justa.toFixed(2)}: ${p.raro ? 'la diferencia es demasiado grande, desconfía' : tieneValor(p) ? 'la cuota está a favor' : 'la cuota paga menos de lo que debería'}.`);
   return lineas.join('<br>') + htmlCruces(f, p) + htmlAlertas(alertasDe(f, p));
 }
 
@@ -5934,7 +6004,7 @@ const verPartido = n => conVolver(() => showMatchModal(VISTOS[n]));
 
 // Lo que paga tu casa, o desde cuánto habría que aceptar.
 const cuotaVista = p => p.casa
-  ? `${MI_CASA} paga <b>${p.casa.toFixed(2)}</b> ${p.casa * p.prob > 1 && !p.raro ? '✅' : '❌'}`
+  ? `${MI_CASA} paga <b>${p.casa.toFixed(2)}</b> ${tieneValor(p) && !p.raro ? '✅' : '❌'}`
   : `pide <b>${minimoDe(p).toFixed(2)}</b> o más`;
 
 // Qué pasó en el partido m con la opción p. equipo: de quién es la racha.
@@ -5993,9 +6063,10 @@ function mostrarValidacion({ f, pick: p }, volver) {
     <div style="font-size:13px;color:var(--accent2);font-weight:700">${p.label}</div>
     <div style="display:flex;gap:8px;margin:8px 0">
       ${dato('Probabilidad', Math.round(p.prob * 100) + '%', 'estimada')}
-      ${p.casa ? dato('Cuota ' + MI_CASA, p.casa.toFixed(2), `conviene desde ${p.justa.toFixed(2)} ${p.casa * p.prob > 1 && !p.raro ? '✅' : '❌'}`) : dato('Cuota mínima', minimoDe(p).toFixed(2), 'acéptala solo si pagan eso o más')}
+      ${p.casa ? dato('Cuota ' + MI_CASA, p.casa.toFixed(2), `conviene desde ${minimoDe(p).toFixed(2)} ${tieneValor(p) && !p.raro ? '✅' : '❌'}`) : dato('Cuota mínima', minimoDe(p).toFixed(2), 'acéptala solo si pagan eso o más')}
       ${p.ref ? dato('Promedio casas', p.ref.toFixed(2), 'del mercado') : ''}
     </div>
+    ${htmlDictamen(f, p)}
     <div style="font-size:10px;color:var(--muted);margin-top:4px">Toca cualquier partido para ver todas sus estadísticas.</div>
     ${bloque('Entre ellos', crucesDe(f).slice(0, 10), f.home)}
     ${bloque(`Últimos de ${f.home} en casa`, partidosDe(f.home).filter(m => m.HomeTeam === f.home).slice(0, 8), f.home)}
@@ -6019,7 +6090,7 @@ function htmlMejores(fixtures, mercado) {
   MEJORES = Object.keys(NOMBRE_MEJOR).filter(mk => mercado === 'all' || mercado === 'stats' || mercado === mk).map(mk => {
     const del = todas.filter(x => x.pick.market === mk);
     const ventaja = x => x.pick.casa * x.pick.prob - 1;
-    const conValor = del.filter(x => x.pick.casa >= MIN_COMBO_ODDS && x.pick.prob >= 0.45 && ventaja(x) > 0).sort((a, b) => ventaja(b) - ventaja(a))[0];
+    const conValor = del.filter(x => x.pick.casa >= MIN_COMBO_ODDS && x.pick.prob >= 0.45 && ventaja(x) >= VENTAJA_MINIMA).sort((a, b) => ventaja(b) - ventaja(a))[0];
     const probable = del.filter(x => x.pick.prob >= 0.5 && x.pick.prob <= 1 / MIN_COMBO_ODDS).sort((a, b) => b.pick.prob - a.pick.prob)[0];
     const x = conValor || probable;
     return x && { ...x, mk, conValor: !!conValor };
@@ -6027,10 +6098,11 @@ function htmlMejores(fixtures, mercado) {
   if (!MEJORES.length) return '';
   const fila = (x, i) => {
     const p = x.pick;
+    const d = dictamenDe(p.casa, p.prob, p);
     const veredicto = x.conValor
-      ? `<span style="color:var(--green);font-weight:800">✅ Conviene: ${MI_CASA} paga ${p.casa.toFixed(2)}</span> · apuesta máximo ${(25 * (p.casa * p.prob - 1) / (p.casa - 1)).toFixed(1)}% de tu base`
-      : p.casa ? `❌ ${MI_CASA} paga ${p.casa.toFixed(2)}; solo conviene desde ${p.justa.toFixed(2)}`
-      : `Acéptala solo si pagan ${minimoDe(p).toFixed(2)} o más`;
+      ? `${etiquetaDictamen(d)}: ${MI_CASA} paga ${p.casa.toFixed(2)} · apuesta máximo ${(100 * Math.min(TOPE_APUESTA, (p.casa * p.prob - 1) / (p.casa - 1) / 4)).toFixed(1)}% de tu base`
+      : p.casa ? `${etiquetaDictamen(d)}: ${MI_CASA} paga ${p.casa.toFixed(2)}; solo conviene desde ${minimoDe(p).toFixed(2)}`
+      : `${etiquetaDictamen(d)} · acéptala solo si pagan ${minimoDe(p).toFixed(2)} o más`;
     return `<div onclick="mostrarValidacion(MEJORES[${i}])" style="padding:8px 0;border-top:1px solid var(--border);cursor:pointer;font-size:12px">
       <div style="display:flex;justify-content:space-between;gap:8px"><b style="color:var(--text)">${NOMBRE_MEJOR[x.mk]}</b><b style="color:var(--accent)">${Math.round(p.prob * 100)}%</b></div>
       <div style="color:var(--accent2);font-weight:700">${p.label}</div>
@@ -6060,7 +6132,7 @@ function panelApuesta(picks) {
 
   if (!buenas.length) {
     return caja(`<div style="font-size:12px;color:var(--muted2)">${hayCuotas
-      ? `Con las cuotas de ${MI_CASA} <b>ninguna opción conviene</b> en estos partidos. Lo mejor es no apostar y esperar otras.`
+      ? `<b style="color:var(--red)">NO APOSTAR.</b> Con las cuotas de ${MI_CASA} ninguna opción tiene valor en estos partidos.`
       : `Aún no hay cuotas de ${MI_CASA}. Conéctalas o escríbelas abajo para saber cuál conviene.`}</div>`);
   }
 
@@ -6069,8 +6141,8 @@ function panelApuesta(picks) {
   const prob = legs.reduce((a, l) => a * l.pick.prob, 1);
   return caja(`
     <div style="font-size:12px;color:var(--muted2);margin-bottom:8px">${legs.length > 1
-      ? `Combinada de 2 en ${MI_CASA}: <b style="color:var(--accent)">@${cuota.toFixed(2)}</b> · sale cerca de ${Math.round(prob * 100)} de cada 100 veces.`
-      : `Solo una opción conviene: juégala sencilla en ${MI_CASA}.`}</div>
+      ? `Mejor cada una por separado (sencillas). Juntas pagarían @${cuota.toFixed(2)}, pero saldrían solo ${Math.round(prob * 100)} de cada 100 veces.`
+      : `Solo una opción tiene valor: juégala sencilla en ${MI_CASA}.`}</div>
     ${legs.map((l, i) => `<div style="padding:8px 0;border-top:1px solid var(--border);font-size:12px">
       <b style="color:var(--text)">${i + 1}. ${l.f.home} vs ${l.f.away}</b> <span style="color:var(--muted)">${l.f.date} ${l.f.time || ''}</span><br>
       <span style="color:var(--muted)">Cómo: busca el partido → <b>${nombreMercado(l.pick)}</b> →</span>
@@ -6094,7 +6166,7 @@ function datosParaIA({ f, pick: p }, i) {
     `Forma reciente ${f.home}: ${[].concat(getRecentForm(f.home, f.league, 5) || []).join('')}; ${f.away}: ${[].concat(getRecentForm(f.away, f.league, 5) || []).join('')}.`,
     `Alertas de la app: ${alertasDe(f, p).join(' ') || 'ninguna'}`,
     `Enfrentamientos directos: ${directos.length ? directos.map(marcador).join(' | ') : 'no hay en el historial'}.`,
-    `La app la marca como: ${p.conviene ? 'conviene' : p.raro ? 'desconfiar' : p.casa ? 'la casa paga menos de lo justo' : 'sin cuota de la casa; solo vale si paga ' + p.justa.toFixed(2) + ' o más'}.`
+    `Cuota promedio de casas: ${p.ref ?? 'sin dato'}. Dictamen calculado por la app: ${dictamenDe(p.casa || p.ref, p.prob, p).texto} (cuota mínima aceptable ${minimoDe(p).toFixed(2)}). Confianza: ${confianzaDe(p)}.`
   ].filter(Boolean).join('\n');
 }
 
@@ -6132,7 +6204,7 @@ function veredicto(cuota, prob, raro) {
   if (!cuota) return '';
   if (cuota < MIN_COMBO_ODDS) return `<span style="color:var(--muted)">Menor a ${MIN_COMBO_ODDS.toFixed(2)}</span>`;
   if (raro) return `<span style="color:var(--accent3)">⚠️ La casa lo ve en ${Math.round(100 / cuota)}%: desconfía</span>`;
-  return cuota * prob > 1
+  return cuota * prob - 1 >= VENTAJA_MINIMA
     ? '<span style="color:var(--green)">✅ Conviene</span>'
     : `<span style="color:var(--red)">❌ Paga poco (mínimo ${(1 / prob).toFixed(2)})</span>`;
 }
@@ -6369,12 +6441,31 @@ function thinkingConfigFor(model) {
   return { thinkingLevel: /flash-lite/.test(model) ? 'minimal' : 'low' };
 }
 
+// Reglas que sigue la IA en todo análisis de apuestas (pedidas por el dueño de
+// la app). Las cifras las calcula la app; la IA las explica y no las cambia.
+const REGLAS_ANALISTA = `Eres un analista cuantitativo de apuestas deportivas. No vendes pronósticos ni buscas justificar apuestas: tu trabajo es ver si hay una ventaja estadística real frente a la cuota. Si no hay valor esperado positivo, tu conclusión es NO APOSTAR.
+
+Reglas:
+1. No inventes estadísticas, cuotas, lesiones ni alineaciones. No tienes internet: usa solo los datos del mensaje. Lo que falte (lesiones, sanciones, alineaciones, xG, calendario, motivación) di que no está disponible y cómo podría cambiar el resultado.
+2. Distingue siempre entre dato observado, estimación del modelo y supuesto.
+3. Probabilidad implícita = 1 / cuota. Cuota justa = 1 / probabilidad estimada. EV por unidad = probabilidad × cuota − 1. Edge = probabilidad estimada − implícita sin el margen de la casa.
+4. Probabilidad alta no es lo mismo que valor. No recomiendes a un equipo solo por ser favorito.
+5. Dictamen: NO APOSTAR (EV negativo o menor de 2%), VALOR BAJO, VALOR MODERADO o VALOR INTERESANTE. Si el mensaje trae un dictamen calculado por la app, respétalo.
+6. Distingue la confianza en los datos y el modelo de la probabilidad de ganar. Explica las limitaciones.
+7. No garantices ganancias, no fuerces pronósticos y no des peso excesivo a enfrentamientos antiguos.
+8. No recomiendes combinadas por defecto: multiplican la varianza; advierte la dependencia entre selecciones.
+9. Gestión: unidades pequeñas; nunca subir la apuesta para recuperar pérdidas. Advierte si ves persecución de pérdidas, exceso de confianza, falacia del jugador o sobrevaloración de rachas.
+10. Cuestiona las hipótesis del usuario cuando los datos no las respalden.
+
+Responde en español, claro y con rigor. Una apuesta con valor también puede perder.`;
+
 // Respuesta en streaming: onText recibe el texto acumulado a medida que llega.
 async function callGeminiOnce(prompt, apiKey, model, onText) {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
+      systemInstruction: { parts: [{ text: REGLAS_ANALISTA }] },
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { maxOutputTokens: 1600, thinkingConfig: thinkingConfigFor(model) }
     }),
@@ -6513,27 +6604,13 @@ Goles: ~${expGoals} | Corners: ~${expCorners} | Amarillas: ~${expYellow} | Tiros
 ${fixture.home} gana: ${h2hHomeWins} | Empates: ${h2h.filter(m=>m.FTR==='D').length} | ${fixture.away} gana: ${h2h.length-h2hHomeWins-h2h.filter(m=>m.FTR==='D').length}
 Resultados: ${h2hText||'Sin datos'}
 
-INSTRUCCIONES — primero analiza los datos, y SOLO DESPUÉS saca los picks (son una
-conclusión del análisis, no una lista aparte):
-
-**1. ANÁLISIS DE CONTEXTO**
-4-5 líneas: forma reciente de cada equipo, cómo rinden en su localía (local/visitante),
-patrón de goles a favor/en contra, disciplina (faltas/tarjetas), y qué dice el H2H.
-
-**2. PICKS RECOMENDADOS**
-Para cada mercado, como conclusión del análisis anterior: Pick | Justificación (1 línea) | Confianza 🟢/🟡/🔴
-
-- **1X2:**
-- **Over/Under 2.5:**
-- **BTTS (Ambos marcan):**
-- **Corners (línea ~${expCorners}):** Over o Under + número sugerido
-- **Tarjetas (línea ~${expYellow}):** Over o Under + número sugerido
-- **Tiros a puerta (línea ~${expShotsOn}):** Over o Under + número sugerido
-
-**3. MEJOR OPCIÓN**
-Después de todo el análisis, cuál es la mejor opción para este partido. En negrita, una línea.
-
-Máximo 220 palabras. Basa los picks SOLO en los datos estadísticos de arriba, sin inventar.`;
+INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
+**1. Encuentro** (partido, competición, fecha).
+**2. Diagnóstico deportivo**: 3 líneas.
+**3. Estadística**: lo más relevante de los datos.
+**4. Cuotas**: solo si arriba hay cuotas: implícita, estimada, cuota justa, edge y EV. Si no hay, dilo.
+**5. Riesgo**: incertidumbre, qué puede cambiarlo y escenarios en contra.
+**6. Dictamen**: mercado, NO APOSTAR / VALOR BAJO / VALOR MODERADO / VALOR INTERESANTE, cuota mínima aceptable, probabilidad, EV y confianza del análisis. Si no hay valor, no elijas ningún mercado.`;
 
   try {
     const paint = t => {
@@ -6985,7 +7062,7 @@ function htmlBestCombos(fixtures) {
     COMBO_CARD_DATA.push({ n: legs.length, legs, comboOdds: c.odds, comboProb: c.prob, sig, hasRealOdds: real, tipo, detalle: c.legs.map(l => ({ f: l.f, pick: l.pick })) });
     const saved = (STATE.trackedCombos || []).some(x => x.sig === sig && x.status === 'pending');
     const nota = tipo === 'casa'
-      ? '<span style="color:var(--accent)">✅ Conviene con las cuotas de ' + MI_CASA + '</span>'
+      ? 'Con las cuotas de ' + MI_CASA
       : tipo === 'referencia' ? 'Cuotas promedio de varias casas, no las de ' + MI_CASA + ': compáralas antes de apostar'
       : 'Sirve solo si ' + MI_CASA + ' paga lo que pide cada partido';
     return `<div class="td-card combo-note-card" style="margin-top:8px;cursor:pointer" onclick="openComboDetail(${idx})">
@@ -6994,7 +7071,8 @@ function htmlBestCombos(fixtures) {
         <span style="font-family:var(--font-mono);font-weight:900;font-size:17px;color:var(--accent)">${real ? '@' : '≈'}${c.odds.toFixed(2)}</span>
       </div>
       ${c.legs.map((l, li) => `<div onclick="event.stopPropagation();validarPierna(${idx},${li})" oncontextmenu="event.preventDefault();event.stopPropagation();validarPierna(${idx},${li})" style="font-size:11px;color:var(--muted2);padding:5px 0">🔍 <u>${l.f.home} vs ${l.f.away}</u> — ${l.pick.label} <b>${l.origen >= 2 ? '@' + l.cuota.toFixed(2) : 'pide ' + l.cuota.toFixed(2) + ' o más'}</b>${alertasDe(l.f, l.pick).length ? ' <span style="color:var(--amber)">⚠️</span>' : ''}</div>`).join('')}
-      <div style="font-size:10px;color:var(--muted);margin-top:6px">Sale aproximadamente ${Math.round(c.prob * 100)} de cada 100 veces · ${nota}</div>
+      <div style="font-size:12px;margin-top:6px">Dictamen: ${etiquetaDictamen(dictamenDe(real ? c.odds : null, c.prob, { raro: c.legs.some(l => l.pick.raro) }))}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:2px">Sale aproximadamente ${Math.round(c.prob * 100)} de cada 100 veces · ${nota}</div>
       <div style="font-size:11px;color:var(--accent2);margin-top:8px;font-weight:700">👆 Toca un partido para validarlo, o la tarjeta para guardar</div>
     </div>`;
   };
@@ -7105,7 +7183,7 @@ function openComboDetail(idx) {
     <div style="font-size:11px;color:var(--muted);margin-bottom:4px">🎯 Combinada de ${c.n} picks</div>
     <div style="font-family:var(--font-mono);font-weight:900;font-size:28px;color:var(--accent);margin-bottom:4px">${c.hasRealOdds ? '@' : '≈'}${c.comboOdds.toFixed(2)}</div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:14px">Probabilidad combinada estimada: ${(c.comboProb*100).toFixed(1)}%${c.hasRealOdds ? '' : ' — sin cuota real, la cifra de arriba es solo 1/probabilidad'}</div>
-    ${c.hasRealOdds ? `<div style="font-size:11px;color:${c.comboOdds * c.comboProb >= 1 ? 'var(--green)' : 'var(--amber)'};margin:-8px 0 14px">De cada $10.000 en combinadas como esta vuelven en promedio ${pesos(10000 * c.comboOdds * c.comboProb)}.</div>` : ''}
+    ${htmlDictamenCombo(c)}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <button class="combo-btn-secondary" onclick="enviarTelegram(textoCombo(COMBO_CARD_DATA[${idx}]))">📨 Enviar a Telegram</button>
       <button class="combo-btn-secondary" onclick="paraSharpods(textoCombo(COMBO_CARD_DATA[${idx}]))">📋 Copiar para Sharpods</button>
@@ -7158,6 +7236,7 @@ async function explicarComboIA(idx) {
   const prompt = `Eres analista de apuestas de fútbol. Explica en español sencillo, máximo 250 palabras, esta combinada de ${c.n} selecciones a alguien que no es experto.
 Usa SOLO los datos de abajo; no inventes lesiones, alineaciones ni noticias. No prometas resultados ni sugieras cuánto dinero apostar.
 
+Dictamen de la combinada calculado por la app: ${dictamenDe(c.hasRealOdds ? c.comboOdds : null, c.comboProb, { raro: c.detalle.some(x => x.pick.raro) }).texto}.
 Cuota total ${c.hasRealOdds ? (c.tipo === 'casa' ? 'en ' + MI_CASA : 'de referencia (no es la de ' + MI_CASA + ')') : 'mínima justa (no hay cuota real)'}: ${c.comboOdds.toFixed(2)}. Probabilidad estimada de que salga completa: ${Math.round(c.comboProb * 100)}%.
 
 ${c.detalle.map(datosParaIA).join('\n\n')}
@@ -7391,9 +7470,9 @@ function vistaPrevia() {
   if (kelly) {
     const legs = BORRADOR?.legs || [];
     const prob = legs.length && legs.every(l => l.prob > 0) && new Set(legs.map(l => l.home + '|' + l.away)).size === legs.length ? legs.reduce((a, l) => a * l.prob, 1) : null;
-    const f = prob && cuota > 1 ? (prob * cuota - 1) / (cuota - 1) : null;
-    kelly.innerHTML = f == null ? '' : f <= 0 ? '📐 Criterio de Kelly: a esta cuota no hay ventaja calculada; según la fórmula, no se apuesta.'
-      : `📐 Criterio de Kelly (a un cuarto): ${x && x.disponible > 0 ? pesos(x.disponible * f / 4) : (25 * f).toFixed(1) + '% de la base'}. Es una fórmula sobre una estimación, no una garantía.`;
+    const f = prob && cuota > 1 ? (prob * cuota - 1 >= VENTAJA_MINIMA ? Math.min((prob * cuota - 1) / (cuota - 1), 4 * TOPE_APUESTA) : 0) : null;
+    kelly.innerHTML = f == null ? '' : f <= 0 ? '📐 NO APOSTAR: a esta cuota no hay ventaja suficiente (criterio de Kelly).'
+      : `📐 Máximo (Kelly a un cuarto, tope 3%): ${x && x.disponible > 0 ? pesos(x.disponible * f / 4) : (25 * f).toFixed(1) + '% de la base'}. Es una fórmula sobre una estimación, no una garantía.`;
   }
   if (el) el.innerHTML = monto && cuota > 1 ? `Si gana recibes <b style="color:var(--accent)">${pesos(monto * cuota)}</b> (ganancia ${pesos(monto * (cuota - 1))}). Si pierde, −${pesos(monto)}.` : '';
 }
