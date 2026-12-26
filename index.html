@@ -979,6 +979,7 @@ tr.fixture-expanded-row:hover td{background:transparent!important}
     <div class="sb-section">Análisis deportivo</div>
     <div class="sb-item" data-page="analysis" onclick="setPage('analysis',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4 8h5M4 12h5M6 16h3M15 8h5M15 12h3M15 16h5"/></svg></span> Análisis Partido</div>
     <div class="sb-item" data-page="clima" onclick="setPage('clima',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></svg></span> Clima y estadio</div>
+    <div class="sb-item" data-page="detalle" onclick="setPage('detalle',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0M19 4v6M16 7h6"/></svg></span> Jugadores y tiempos</div>
     <div class="sb-item" data-page="teams" onclick="setPage('teams',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6 6 0 0 1 3 5.5"/></svg></span> Equipos</div>
     <div class="sb-item" data-page="matches" onclick="setPage('matches',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span> Partidos</div>
     <div class="sb-item" data-page="ranking" onclick="setPage('ranking',this)"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v7M8 21h8"/></svg></span> Clasificación</div>
@@ -1486,6 +1487,11 @@ print(f'Listo: {len(matches)} partidos exportados a matches.json')</div>
     <section class="page" id="page-clima">
       <div class="section-header"><div><div class="section-title">Clima y <span>estadio</span></div><div class="section-sub">Dónde se juega, a qué altura y con qué tiempo. No cambia las probabilidades</div></div></div>
       <div id="dsClima" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+
+    <section class="page" id="page-detalle">
+      <div class="section-header"><div><div class="section-title">Jugadores y <span>tiempos</span></div><div class="section-sub">Equipos por primer y segundo tiempo, y ficha de cada jugador</div></div></div>
+      <div id="dsDetalle" style="display:flex;flex-direction:column;gap:18px"></div>
     </section>
 
     <section class="page" id="page-value">
@@ -7882,12 +7888,12 @@ let PARTIDO_CUOTAS = '';
 
 function programarDS() { clearTimeout(programarDS.t); programarDS.t = setTimeout(pintarPaginaDS, 60); }
 function pintarPaginaDS() {
-  const pintar = { dashboard: pintarResumen, cuotas: pintarCuotas, clima: pintarClima, value: pintarValor, bankroll: pintarBankroll, config: pintarConfig }[STATE.page];
+  const pintar = { dashboard: pintarResumen, cuotas: pintarCuotas, clima: pintarClima, detalle: pintarDetalle, value: pintarValor, bankroll: pintarBankroll, config: pintarConfig }[STATE.page];
   if (!pintar) return;
   try { pintar(); }
   catch (e) {
     console.error(e);
-    const el = document.getElementById({ dashboard: 'dsResumen', cuotas: 'dsCuotas', clima: 'dsClima', value: 'dsValor', bankroll: 'dsBankroll', config: 'dsConfig' }[STATE.page]);
+    const el = document.getElementById({ dashboard: 'dsResumen', cuotas: 'dsCuotas', clima: 'dsClima', detalle: 'dsDetalle', value: 'dsValor', bankroll: 'dsBankroll', config: 'dsConfig' }[STATE.page]);
     if (el) el.innerHTML = `<div class="chart-box"><div class="no-data-msg" style="padding:14px">No se pudo mostrar esta pantalla: ${escaparHtml(e.message)}</div></div>`;
   }
 }
@@ -8542,6 +8548,285 @@ async function climaLiga(poner, vigente) {
   const filas = dato.filas.map(([t, ...resto]) => [`<b style="color:var(--text)">${escaparHtml(t)}</b>`, ...resto.map(escaparHtml)]);
   poner(selector + estadios + caja(`Clima habitual de ${hoy.toLocaleDateString('es-CO', { month: 'long' })} (promedio de 5 años, no es pronóstico)`,
     tablaDS(['Equipo', 'Temperatura', 'Lluvia', 'Viento máximo', 'Humedad'], filas) + `<div style="font-size:10px;color:var(--muted);margin-top:6px">Fuente: ${enlaceFuente('https://open-meteo.com/', 'Open-Meteo')}, consultada el ${new Date(dato.consultado).toLocaleDateString('es-CO')}.</div>`));
+}
+
+// ── Jugadores y tiempos ──────────────────────────────────────
+// Estadísticas detalladas (API-Football) que el usuario carga desde un archivo.
+// Se guardan solo en este dispositivo (IndexedDB): no se publican ni van en la
+// copia de seguridad. No cambian ninguna probabilidad de la app.
+let DET = null, DET_LEIDO = false, MSG_DET = '', VISTA_DET = 'equipos';
+let F_DET = { comp: 0, equipo: null, lado: 'todos', equipoJug: '', orden: 'g', por90: false, minimo: 450, buscar: '', jugador: null, ver: 30 };
+let CACHE_DET = {};
+
+// Posiciones de cada fila de jugador en el archivo.
+const J = { p: 0, tit: 1, min: 2, pos: 3, g: 4, a: 5, tiros: 6, tp: 7, pases: 8, prec: 9, fc: 10, fr: 11, ta: 12, tr: 13, ent: 14, int: 15, due: 16, dgan: 17, reg: 18, regex: 19, atj: 20, nota: 21 };
+const POSICIONES = { G: 'Portero', D: 'Defensa', M: 'Mediocampista', F: 'Delantero' };
+const ORDEN_JUG = [['g', 'Goles'], ['a', 'Asistencias'], ['tiros', 'Tiros'], ['tp', 'Tiros a puerta'], ['fc', 'Faltas cometidas'], ['fr', 'Faltas recibidas'], ['ta', 'Amarillas'], ['atj', 'Atajadas'], ['nota', 'Nota']];
+const FILAS_EQUIPO = [['shots_total', 'Tiros totales'], ['shots_on_goal', 'Tiros a puerta'], ['corners', 'Córners'], ['fouls', 'Faltas'], ['yellow_cards', 'Amarillas'], ['red_cards', 'Rojas'], ['offsides', 'Fuera de lugar'], ['possession', 'Posesión %'], ['goalkeeper_saves', 'Atajadas del portero'], ['passes_total', 'Pases totales'], ['xg', 'Goles esperados (xG)']];
+const FRANJAS_DET = ['0-15', '16-30', '31-45', '46-60', '61-75', '76-90', 'Añadido'];
+
+function almacenDet(modo, hacer) {
+  return new Promise((ok, mal) => {
+    const abrir = indexedDB.open('dsbi', 1);
+    abrir.onupgradeneeded = () => abrir.result.createObjectStore('archivos');
+    abrir.onerror = () => mal(abrir.error);
+    abrir.onsuccess = () => {
+      const bd = abrir.result, tx = bd.transaction('archivos', modo), pedido = hacer(tx.objectStore('archivos'));
+      tx.oncomplete = () => { bd.close(); ok(pedido.result); };
+      tx.onerror = tx.onabort = () => { bd.close(); mal(tx.error); };
+    };
+  });
+}
+
+function revisarDet(d) {
+  if (d?.formato !== 'dsbi-detallado' || !['partidos', 'equipos', 'jugadores', 'comps', 'stats'].every(k => Array.isArray(d[k])) || !d.detalle || !d.franjas || !d.partidos.length)
+    throw new Error('Ese no es el archivo. Elige estadisticas_detalladas.json');
+  return d;
+}
+function usarDet(d) {
+  DET = d; CACHE_DET = {};
+  F_DET = { ...F_DET, comp: d.comps[0].i, equipo: null, equipoJug: '', buscar: '', jugador: null, ver: 30 };
+}
+async function cargarDetallado(input) {
+  const archivo = input.files[0];
+  if (!archivo) return;
+  try {
+    usarDet(revisarDet(JSON.parse(await archivo.text())));
+    MSG_DET = '';
+    try { await almacenDet('readwrite', a => a.put(DET, 'detallado')); }
+    catch { MSG_DET = 'Este navegador no dejó guardar el archivo: tendrás que cargarlo otra vez al volver a entrar.'; }
+  } catch (e) {
+    MSG_DET = e instanceof SyntaxError ? 'El archivo está dañado o no es un JSON.' : e.message;
+  }
+  input.value = '';
+  pintarDetalle();
+}
+async function quitarDetallado() {
+  if (!confirm('¿Quitar estas estadísticas de este dispositivo? El archivo original no se borra.')) return;
+  try { await almacenDet('readwrite', a => a.delete('detallado')); } catch {}
+  DET = null; CACHE_DET = {}; MSG_DET = '';
+  pintarDetalle();
+}
+
+const nombreComp = c => `${c.liga} ${c.temporada}`;
+const nEs = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace(/\.0$/, '') : '—';
+const fechaDet = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4) : '—';
+const equipoDet = i => escaparHtml(DET.equipos[i] ?? '—');
+const jugadorDet = i => escaparHtml(DET.jugadores[i] ?? '—');
+
+// Partidos y jugadores de la competición elegida (se arma una sola vez).
+function datosComp() {
+  if (CACHE_DET[F_DET.comp]) return CACHE_DET[F_DET.comp];
+  const partidos = DET.partidos.filter(m => m.c === F_DET.comp).sort((a, b) => String(a.f).localeCompare(String(b.f)));
+  const equipos = [...new Set(partidos.flatMap(m => [m.h, m.a]))].sort((a, b) => String(DET.equipos[a]).localeCompare(String(DET.equipos[b])));
+  const jugadores = new Map();
+  for (const m of partidos) {
+    const d = DET.detalle[m.id];
+    if (!d) continue;
+    for (const lado of [0, 1]) for (const r of d.j[lado] || []) {
+      const t = lado ? m.a : m.h, clave = r[J.p] + '|' + t;
+      if (!jugadores.has(clave)) jugadores.set(clave, { p: r[J.p], t, pos: {}, filas: [] });
+      const x = jugadores.get(clave);
+      if (r[J.pos]) x.pos[r[J.pos]] = (x.pos[r[J.pos]] || 0) + 1;
+      if (r[J.min] > 0) x.filas.push({ m, lado, r });
+    }
+  }
+  for (const x of jugadores.values()) {
+    x.posicion = Object.keys(x.pos).sort((a, b) => x.pos[b] - x.pos[a])[0] || null;
+    x.pj = x.filas.length;
+    x.tit = x.filas.filter(f => f.r[J.tit]).length;
+    x.min = x.filas.reduce((s, f) => s + f.r[J.min], 0);
+    for (const [k] of ORDEN_JUG) if (k !== 'nota') x[k] = x.filas.reduce((s, f) => s + (f.r[J[k]] || 0), 0);
+    const notas = x.filas.map(f => f.r[J.nota]).filter(v => v > 0);
+    x.nota = notas.length ? notas.reduce((s, v) => s + v, 0) / notas.length : null;
+  }
+  return CACHE_DET[F_DET.comp] = { partidos, equipos, jugadores };
+}
+
+// Promedio propio y del rival en un periodo (FT, H1 o H2) para las filas de un equipo.
+function promedioDet(filas, periodo, indice) {
+  let propio = 0, rival = 0, n = 0;
+  for (const { m, lado } of filas) {
+    const s = m.s?.[periodo], a = s?.[lado][indice], b = s?.[1 - lado][indice];
+    if (a == null || b == null) continue;
+    propio += a; rival += b; n++;
+  }
+  return n ? { propio: propio / n, rival: rival / n, n } : null;
+}
+function golesDet(filas, periodo) {
+  let propio = 0, rival = 0, n = 0;
+  for (const { m, lado } of filas) {
+    let g = m.g;
+    if (periodo !== 'FT') {
+      if (!m.d) continue;
+      g = periodo === 'H1' ? m.d : [m.g[0] - m.d[0], m.g[1] - m.d[1]];
+    }
+    propio += g[lado]; rival += g[1 - lado]; n++;
+  }
+  return n ? { propio: propio / n, rival: rival / n, n } : null;
+}
+const celdaDet = x => x ? `<span><b style="color:var(--text)">${nEs(x.propio)}</b> <span style="font-size:10px">rival ${nEs(x.rival)}</span></span>` : '—';
+
+const selectorDet = (titulo, campo, opciones) => `<label style="font-size:11px;color:var(--muted);flex:1;min-width:150px">${titulo}
+  <select class="filter-select" style="width:100%;margin-top:3px" onchange="filtrarDet('${campo}', this.value)">${opciones.map(([v, t]) => `<option value="${v}" ${String(F_DET[campo] ?? '') === String(v) ? 'selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select></label>`;
+const filtrosDet = html => `<div style="display:flex;gap:8px;flex-wrap:wrap">${html}</div>`;
+
+function filtrarDet(campo, valor) {
+  const numero = ['comp', 'equipo', 'minimo'].includes(campo);
+  F_DET[campo] = numero ? Number(valor) : valor;
+  if (campo === 'comp') Object.assign(F_DET, { equipo: null, equipoJug: '', jugador: null });
+  F_DET.ver = 30;
+  if (campo === 'buscar') { pintarListaJug(); return; }
+  pintarDetalle();
+}
+function vistaDet(v) { VISTA_DET = v; F_DET.jugador = null; pintarDetalle(); }
+function verJugadorDet(clave) { F_DET.jugador = clave; pintarDetalle(); document.getElementById('page-detalle')?.scrollIntoView(); }
+function verMasDet() { F_DET.ver += 30; pintarListaJug(); }
+
+function vistaEquipoDet() {
+  const { partidos, equipos } = datosComp();
+  if (!equipos.includes(F_DET.equipo)) F_DET.equipo = equipos[0];
+  const t = F_DET.equipo;
+  const filas = partidos.filter(m => (m.h === t && F_DET.lado !== 'visitante') || (m.a === t && F_DET.lado !== 'local'))
+    .map(m => ({ m, lado: m.h === t ? 0 : 1 }));
+  const filtros = caja('Elige', filtrosDet(
+    selectorDet('Equipo', 'equipo', equipos.map(i => [i, DET.equipos[i]])) +
+    selectorDet('Partidos', 'lado', [['todos', 'Todos'], ['local', 'Solo de local'], ['visitante', 'Solo de visitante']])));
+  if (!filas.length) return filtros + caja('Equipo', vacio('No hay partidos con este filtro.'));
+
+  const res = filas.map(({ m, lado }) => Math.sign(m.g[lado] - m.g[1 - lado]));
+  const gol = golesDet(filas, 'FT'), g1 = golesDet(filas, 'H1'), g2 = golesDet(filas, 'H2');
+  const resumen = rejilla(
+    cifraDS('Partidos', filas.length, null, `${res.filter(x => x > 0).length} ganados · ${res.filter(x => !x).length} empatados · ${res.filter(x => x < 0).length} perdidos`) +
+    cifraDS('Goles a favor', nEs(gol.propio, 2), 'var(--green)', g1 ? `1.er T ${nEs(g1.propio, 2)} · 2.º T ${nEs(g2.propio, 2)}` : 'por partido') +
+    cifraDS('Goles en contra', nEs(gol.rival, 2), 'var(--red)', g1 ? `1.er T ${nEs(g1.rival, 2)} · 2.º T ${nEs(g2.rival, 2)}` : 'por partido'));
+
+  const tabla = [['Goles', celdaDet(gol), celdaDet(g1), celdaDet(g2)]];
+  for (const [clave, nombre] of FILAS_EQUIPO) {
+    const i = DET.stats.findIndex(s => s.k === clave), total = i < 0 ? null : promedioDet(filas, 'FT', i);
+    if (total) tabla.push([nombre, celdaDet(total), celdaDet(promedioDet(filas, 'H1', i)), celdaDet(promedioDet(filas, 'H2', i))]);
+  }
+  const conMitades = filas.filter(({ m }) => m.s?.H1).length;
+  const nota = `<div style="font-size:11px;color:var(--muted);margin-top:8px">Promedio por partido. ${conMitades ? `Primer y segundo tiempo disponibles en ${conMitades} de ${filas.length} partidos.` : 'Esta temporada no trae estadísticas por tiempo; los goles sí, salen del marcador al descanso.'}</div>`;
+
+  const franja = DET.franjas[String(F_DET.comp)]?.[String(t)];
+  let minutos = '';
+  if (franja) {
+    const tope = Math.max(1, ...franja[0], ...franja[1]);
+    const barra = (v, color) => `<div style="display:flex;align-items:center;gap:6px"><div style="height:8px;width:${Math.round(100 * v / tope)}%;max-width:calc(100% - 28px);background:${color};border-radius:4px"></div><span style="font-size:11px;color:var(--muted2)">${Number(v) || 0}</span></div>`;
+    minutos = caja('Goles por minuto (todos sus partidos)', franja[0].map((v, i) => `<div style="display:grid;grid-template-columns:62px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--border);align-items:center">
+      <div style="font-size:11px;color:var(--muted)">${FRANJAS_DET[i]}</div><div>${barra(v, 'var(--green)')}${barra(franja[1][i], 'var(--red)')}</div></div>`).join('') +
+      '<div style="font-size:11px;color:var(--muted);margin-top:8px"><span style="color:var(--green)">■</span> a favor &nbsp; <span style="color:var(--red)">■</span> en contra</div>');
+  }
+
+  const c = DET.stats.findIndex(s => s.k === 'corners'), y = DET.stats.findIndex(s => s.k === 'yellow_cards');
+  const par = (m, lado, i) => m.s?.FT && m.s.FT[lado][i] != null ? `${nEs(m.s.FT[lado][i])} - ${nEs(m.s.FT[1 - lado][i])}` : '—';
+  const ultimos = caja('Últimos 10 partidos', tablaDS(['Fecha', 'Rival', 'Final', 'Descanso', 'Córners', 'Amarillas'],
+    filas.slice(-10).reverse().map(({ m, lado }) => [fechaDet(m.f), `<span>${equipoDet(lado ? m.h : m.a)} <span style="font-size:10px">${lado ? 'visitante' : 'local'}</span></span>`,
+      `${m.g[lado]} - ${m.g[1 - lado]}`, m.d ? `${m.d[lado]} - ${m.d[1 - lado]}` : '—', par(m, lado, c), par(m, lado, y)])));
+
+  return filtros + resumen + caja('Partido completo y por tiempos', tablaDS(['Dato', 'Partido', '1.er tiempo', '2.º tiempo'], tabla) + nota) + minutos + ultimos;
+}
+
+function listaJug() {
+  const texto = normaliza(F_DET.buscar), k = F_DET.orden;
+  const valor = x => k === 'nota' ? x.nota ?? -1 : F_DET.por90 ? (x.min ? x[k] * 90 / x.min : 0) : x[k];
+  return [...datosComp().jugadores.values()]
+    .filter(x => x.pj && x.min >= F_DET.minimo && (F_DET.equipoJug === '' || x.t === Number(F_DET.equipoJug)) && (!texto || normaliza(DET.jugadores[x.p]).includes(texto)))
+    .sort((a, b) => valor(b) - valor(a) || b.min - a.min);
+}
+const normaliza = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+function pintarListaJug() {
+  const el = document.getElementById('detLista');
+  if (!el) return;
+  const lista = listaJug(), v = (x, k) => F_DET.por90 ? nEs(x.min ? x[k] * 90 / x.min : 0, 2) : nEs(x[k]);
+  if (!lista.length) { el.innerHTML = vacio('Ningún jugador con este filtro. Prueba con menos minutos.'); return; }
+  el.innerHTML = tablaDS(['Jugador', 'Partidos', 'Goles / asist.', 'Tiros (a puerta)', 'Faltas', 'Amarillas', 'Nota'],
+    lista.slice(0, F_DET.ver).map(x => [
+      `<div><a href="#" style="color:var(--accent);font-weight:700" onclick="verJugadorDet('${Number(x.p)}|${Number(x.t)}');return false">${jugadorDet(x.p)}</a><div style="font-size:10px;color:var(--muted)">${equipoDet(x.t)} · ${POSICIONES[x.posicion] || '—'}</div></div>`,
+      `<span>${x.pj} <span style="font-size:10px">(${x.min} min)</span></span>`, `${v(x, 'g')} / ${v(x, 'a')}`, `${v(x, 'tiros')} (${v(x, 'tp')})`, v(x, 'fc'), v(x, 'ta'), nEs(x.nota, 2)]))
+    + (lista.length > F_DET.ver ? `<div style="margin-top:10px">${botonDS(`Ver más (${lista.length - F_DET.ver})`, 'verMasDet()')}</div>` : '');
+}
+
+function vistaJugadoresDet() {
+  const { equipos } = datosComp();
+  return caja('Filtros', filtrosDet(
+    selectorDet('Equipo', 'equipoJug', [['', 'Todos'], ...equipos.map(i => [i, DET.equipos[i]])]) +
+    selectorDet('Ordenar por', 'orden', ORDEN_JUG) +
+    selectorDet('Minutos jugados', 'minimo', [[0, 'Cualquiera'], [270, 'Al menos 270'], [450, 'Al menos 450'], [900, 'Al menos 900']])) +
+    `<input class="filter-select" style="width:100%;margin-top:8px" placeholder="Buscar jugador" value="${escaparHtml(F_DET.buscar)}" oninput="filtrarDet('buscar', this.value)">
+     <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted2);margin-top:10px"><input type="checkbox" ${F_DET.por90 ? 'checked' : ''} onchange="filtrarDet('por90', this.checked)"> Mostrar por cada 90 minutos</label>`)
+    + caja('Jugadores', '<div id="detLista"></div>');
+}
+
+function vistaFichaDet() {
+  const x = datosComp().jugadores.get(F_DET.jugador);
+  if (!x || !x.pj) { F_DET.jugador = null; return vistaJugadoresDet(); }
+  const por90 = k => `${nEs(x.min ? x[k] * 90 / x.min : 0, 2)} por 90 min`;
+  const resumen = rejilla(
+    cifraDS('Partidos', x.pj, null, `${x.tit} de titular · ${x.min} min`) +
+    cifraDS('Goles', x.g, 'var(--green)', por90('g')) + cifraDS('Asistencias', x.a, null, por90('a')) +
+    cifraDS('Tiros', x.tiros, null, por90('tiros')) + cifraDS('Tiros a puerta', x.tp, null, por90('tp')) +
+    cifraDS('Faltas cometidas', x.fc, null, por90('fc')) + cifraDS('Amarillas', x.ta, 'var(--amber)', por90('ta')) +
+    cifraDS('Nota', nEs(x.nota, 2), null, 'promedio del proveedor'));
+
+  const ultimas = n => x.filas.slice(-n);
+  const veces = (lista, cumple) => `${lista.filter(cumple).length} de ${lista.length}`;
+  const casos = [['Remató a puerta', f => f.r[J.tp] >= 1], ['Hizo 2 tiros o más', f => f.r[J.tiros] >= 2], ['Marcó gol', f => f.r[J.g] >= 1],
+    ['Cometió 1 falta o más', f => f.r[J.fc] >= 1], ['Cometió 2 faltas o más', f => f.r[J.fc] >= 2], ['Vio amarilla', f => f.r[J.ta] >= 1]];
+  const frecuencia = caja('Con qué frecuencia lo hizo', tablaDS(['Qué', 'Últimos 5', 'Últimos 10', 'Temporada'],
+    casos.map(([t, c]) => [t, veces(ultimas(5), c), veces(ultimas(10), c), veces(x.filas, c)])));
+
+  // Goles y tarjetas por tiempo: salen del minuto de cada jugada.
+  const mitades = [[0, 0], [0, 0], [0, 0]];
+  for (const { m } of x.filas) for (const e of DET.detalle[m.id]?.e || []) {
+    if (e[3] !== x.p) continue;
+    const t = e[0] <= 45 ? 0 : 1;
+    if (e[5] === 'Goal' && e[6] !== 'Own Goal' && e[6] !== 'Missed Penalty') mitades[0][t]++;
+    else if (e[5] === 'Card') mitades[/^yellow/i.test(e[6]) ? 1 : 2][t]++;
+  }
+  const porTiempo = caja('Primer y segundo tiempo', tablaDS(['Qué', '1.er tiempo', '2.º tiempo'], [['Goles', ...mitades[0]], ['Amarillas', ...mitades[1]], ['Rojas', ...mitades[2]]]) +
+    '<div style="font-size:11px;color:var(--muted);margin-top:8px">Por jugador, los tiros y las faltas solo vienen del partido completo.</div>');
+
+  const partidos = caja('Últimos 10 partidos', tablaDS(['Fecha', 'Rival', 'Min', 'Goles / asist.', 'Tiros (a puerta)', 'Faltas', 'Amarillas', 'Nota'],
+    ultimas(10).reverse().map(({ m, lado, r }) => [fechaDet(m.f), equipoDet(lado ? m.h : m.a), r[J.min], `${r[J.g] || 0} / ${r[J.a] || 0}`,
+      `${r[J.tiros] || 0} (${r[J.tp] || 0})`, r[J.fc] || 0, r[J.ta] || 0, nEs(r[J.nota], 1)])));
+
+  return `<div>${botonDS('← Volver a jugadores', "vistaDet('jugadores')")}</div>` +
+    caja(jugadorDet(x.p), `<div style="font-size:12px;color:var(--muted2)">${equipoDet(x.t)} · ${POSICIONES[x.posicion] || '—'} · ${escaparHtml(nombreComp(DET.comps.find(c => c.i === F_DET.comp)))}</div>`) +
+    resumen + frecuencia + porTiempo + partidos;
+}
+
+async function pintarDetalle() {
+  const el = document.getElementById('dsDetalle');
+  if (!el) return;
+  if (!DET_LEIDO) {
+    DET_LEIDO = true;
+    el.innerHTML = caja('Jugadores y tiempos', vacio('Abriendo…'));
+    try { const d = await almacenDet('readonly', a => a.get('detallado')); if (d && !DET) usarDet(revisarDet(d)); } catch {}
+  }
+  const elegir = texto => `<label class="combo-btn-primary" style="display:inline-block;cursor:pointer;margin-top:8px">${texto}<input type="file" accept=".json,application/json" style="display:none" onchange="cargarDetallado(this)"></label>`;
+  const aviso = MSG_DET ? `<div class="chart-box" style="border-color:var(--amber)"><div style="font-size:12px;color:var(--amber)">${escaparHtml(MSG_DET)}</div></div>` : '';
+  if (!DET) {
+    el.innerHTML = aviso + caja('Carga tus estadísticas', vacio('Elige el archivo <b style="color:var(--text)">estadisticas_detalladas.json</b>, que tu programa de descarga deja en la carpeta de la aplicación en el computador. En el celular, envíatelo (por Drive o WhatsApp) y cárgalo aquí.<br>Se queda solo en este dispositivo: no se sube a internet.', elegir('Cargar archivo')));
+    return;
+  }
+  try {
+    const fechas = DET.partidos.map(m => String(m.f).slice(0, 10)).sort(), ultimo = fechas[fechas.length - 1];
+    const viejo = Date.now() - Date.parse(ultimo) > 90 * 86400e3;
+    const estado = caja('Tus datos', `<div style="font-size:12px;color:var(--muted2);line-height:1.6">${DET.partidos.length} partidos, del ${fechaDet(fechas[0])} al ${fechaDet(ultimo)}. Archivo generado el ${escaparHtml(DET.generado)}.<br>
+      ${viejo ? '<b style="color:var(--amber)">No es la temporada actual:</b> los jugadores pueden haber cambiado de equipo. Úsalo como historial.' : 'Solo en este dispositivo.'}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${elegir('Cargar archivo nuevo')}<span style="margin-top:8px">${botonDS('Quitar', 'quitarDetallado()')}</span></div>`);
+    const pestañas = `<div style="display:flex;gap:8px;flex-wrap:wrap">${[['equipos', 'Equipos'], ['jugadores', 'Jugadores']].map(([v, t]) => botonDS(t, `vistaDet('${v}')`, v === VISTA_DET)).join('')}</div>`;
+    const comp = caja('Competición', filtrosDet(selectorDet('Liga y temporada', 'comp', DET.comps.map(c => [c.i, nombreComp(c)]))));
+    const cuerpo = VISTA_DET === 'equipos' ? vistaEquipoDet() : F_DET.jugador ? vistaFichaDet() : vistaJugadoresDet();
+    el.innerHTML = aviso + estado + pestañas + comp + cuerpo;
+    pintarListaJug();
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = caja('Jugadores y tiempos', vacio('No se pudo mostrar el archivo: ' + escaparHtml(e.message), elegir('Cargar otro archivo')));
+  }
 }
 
 // ── Telegram y Sharpods ──────────────────────────────────────

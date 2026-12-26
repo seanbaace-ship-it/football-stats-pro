@@ -1,2 +1,7 @@
 FootballStatsPro_v14.backup.html
 node_modules/
+
+# Datos descargados de API-Football: no se publican
+analisis/
+matches_agente.*
+estadisticas_detalladas.*
