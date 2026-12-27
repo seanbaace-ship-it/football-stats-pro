@@ -15,7 +15,7 @@ const path = require('path');
 // uno hay que cambiar el otro.
 const LEAGUE_MAP = {
   'E0':'Premier League','E1':'Championship','E2':'League One','E3':'League Two',
-  'SP1':'La Liga','D1':'Bundesliga','D2':'2. Bundesliga','I1':'Serie A',
+  'SP1':'La Liga','D1':'Bundesliga','D2':'2. Bundesliga','I1':'Serie A','I2':'Serie B',
   'F1':'Ligue 1','F2':'Ligue 2','N1':'Eredivisie','B1':'Pro League Bélgica',
   'SC0':'Scottish Premiership','P1':'Primeira Liga','T1':'Süper Lig',
   'G1':'Super League Grecia','EC':'National League'
