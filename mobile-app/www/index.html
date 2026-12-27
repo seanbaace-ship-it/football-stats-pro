@@ -6560,15 +6560,21 @@ Reglas:
 Responde en español, claro y con rigor. Una apuesta con valor también puede perder.
 Si hay datos de estadio y clima, son solo factores posibles: no cambies probabilidades por ellos, no afirmes que causan un resultado y distingue pronóstico de promedio histórico.`;
 
+// Pedido propio del dueño sobre cómo responder (Configuración). Ajusta qué se
+// muestra y en qué orden, pero no puede saltarse las reglas de arriba.
+const instruccionesIA = () => (localStorage.getItem('fsp_ia_instrucciones') || '').trim();
+const sistemaIA = () => instruccionesIA() ? REGLAS_ANALISTA + `\n\nInstrucciones del dueño sobre qué mostrar y cómo. Tienen prioridad sobre el formato y la extensión que pida el mensaje, pero nunca sobre las reglas anteriores:\n${instruccionesIA()}` : REGLAS_ANALISTA;
+function guardarInstruccionesIA(texto) { localStorage.setItem('fsp_ia_instrucciones', texto); }
+
 // Respuesta en streaming: onText recibe el texto acumulado a medida que llega.
 async function callGeminiOnce(prompt, apiKey, model, onText) {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: REGLAS_ANALISTA }] },
+      systemInstruction: { parts: [{ text: sistemaIA() }] },
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 1600, thinkingConfig: thinkingConfigFor(model) }
+      generationConfig: { maxOutputTokens: 2500, thinkingConfig: thinkingConfigFor(model) }
     }),
     signal: AbortSignal.timeout(45000)
   });
@@ -6601,11 +6607,12 @@ async function callGeminiOnce(prompt, apiKey, model, onText) {
 }
 
 async function callGemini(prompt, apiKey, onText) {
-  if (AI_CACHE.has(prompt)) return AI_CACHE.get(prompt);
+  const clave = instruccionesIA() + '\u0000' + prompt;
+  if (AI_CACHE.has(clave)) return AI_CACHE.get(clave);
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
     const result = await callGeminiOnce(prompt, apiKey, model, onText);
-    if (result.text !== undefined) { AI_CACHE.set(prompt, result.text); return result.text; }
+    if (result.text !== undefined) { AI_CACHE.set(clave, result.text); return result.text; }
     lastErr = result.error;
     const retired = /no longer available|not available to new users|no est[aá] disponible/i.test(lastErr.message || '');
     // saturado, retirado o inexistente: pasar de una al siguiente, sin esperar
@@ -8200,6 +8207,9 @@ function pintarConfig() {
         + (AUTO_ESTADO ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">${escaparHtml(AUTO_ESTADO)}</div>` : '')
         + fila('Análisis con IA (Gemini)', `<span>${estado(tiene('fsp_gemini_key'))}</span>`) + botones(botonDS('Poner o cambiar clave de IA', 'openApiKeyModal(pintarConfig)'))
         + fila('Telegram', `<span>${estado(tiene('fsp_telegram_token'))}</span>`) + botones(botonDS('Configurar Telegram', 'formularioTelegram()')))
+    + caja('Cómo quieres que responda la IA', `<div style="font-size:12px;color:var(--muted2);margin-bottom:8px">Escríbelo con tus palabras. Se usa en todos los análisis con Gemini. La IA sigue sin poder inventar datos ni garantizar resultados.</div>
+        <textarea class="filter-select" rows="7" maxlength="2000" style="width:100%;resize:vertical;font-family:var(--font-body);line-height:1.5" placeholder="Ejemplo: Empieza diciendo en una línea si apuesto o no. Después muéstrame goles, córners y tarjetas. Al final, cuánto apostar. Frases cortas." oninput="guardarInstruccionesIA(this.value)">${escaparHtml(localStorage.getItem('fsp_ia_instrucciones') || '')}</textarea>`
+      + botones(botonDS('Guardar', "showToast('Instrucciones guardadas en este equipo')", true)))
     + caja('Tus datos', `<div style="font-size:12px;color:var(--muted2)">Se guardan solo en este equipo. Las claves no van en la copia.</div>`
       + botones(botonDS('Guardar copia', 'descargarDatos()') + botonDS('Cargar copia', "document.getElementById('cfgArchivo').click()")
         + `<input id="cfgArchivo" type="file" accept=".json" style="display:none" onchange="cargarDatos(this)">`
@@ -8918,7 +8928,7 @@ async function guardarArchivo(nombre, texto) {
 
 async function descargarDatos() {
   await guardarArchivo(`apuestas_${new Date().toISOString().slice(0, 10)}.json`,
-    JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, movimientos: MOVIMIENTOS, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO, ajustes: AJUSTES }, null, 1));
+    JSON.stringify({ app: 'football-stats-pro', apuestas: STATE.trackedCombos, movimientos: MOVIMIENTOS, misCuotas: MIS_CUOTAS, cuotasInfo: CUOTAS_INFO, ajustes: AJUSTES, iaInstrucciones: instruccionesIA() }, null, 1));
 }
 
 async function cargarDatos(input) {
@@ -8938,6 +8948,7 @@ async function cargarDatos(input) {
     }
     STATE.trackedCombos = [...porId.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     Object.assign(MIS_CUOTAS, datos.misCuotas || {});
+    if (typeof datos.iaInstrucciones === 'string' && datos.iaInstrucciones) guardarInstruccionesIA(datos.iaInstrucciones.slice(0, 2000));
     if (datos.ajustes) { aplicarAjustes(datos.ajustes); localStorage.setItem('fsp_ajustes', JSON.stringify(AJUSTES)); }
     Object.assign(CUOTAS_INFO, datos.cuotasInfo || {});
     localStorage.setItem('fsp_cuotas_info', JSON.stringify(CUOTAS_INFO));
