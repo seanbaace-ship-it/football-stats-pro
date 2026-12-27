@@ -2274,7 +2274,7 @@ function loadExcel(input) {
 
       // [CHANGE 1] Persistir en localStorage automáticamente
       try {
-        localStorage.setItem('fsp_matches_data', JSON.stringify(newMatches));
+        localStorage.setItem('fsp_matches_data', empacarPartidos(newMatches));
         localStorage.setItem('fsp_matches_file', file.name);
         localStorage.setItem('fsp_matches_ts', new Date().toISOString());
       } catch(lsErr) { console.warn('localStorage lleno:', lsErr.message); }
@@ -2295,12 +2295,28 @@ function loadExcel(input) {
   input.value = '';
 }
 
+// Los partidos se guardan como tabla (los nombres de columna una sola vez):
+// ocupan menos de la mitad y dejan sitio para las apuestas y las cuotas.
+function empacarPartidos(lista) {
+  const c = [...new Set(lista.flatMap(m => Object.keys(m)))];
+  return JSON.stringify({ c, r: lista.map(m => c.map(k => m[k] ?? null)) });
+}
+function desempacarPartidos(texto) {
+  const d = JSON.parse(texto);
+  if (Array.isArray(d)) return d; // formato anterior
+  return d.r.map(fila => {
+    const m = {};
+    d.c.forEach((k, i) => { if (fila[i] !== null) m[k] = fila[i]; });
+    return m;
+  });
+}
+
 // [CHANGE 1] Cargar datos guardados en localStorage al abrir la app
 function loadPersistedMatches() {
   try {
     const saved = localStorage.getItem('fsp_matches_data');
     if (!saved) return false;
-    const parsed = JSON.parse(saved);
+    const parsed = desempacarPartidos(saved);
     if (!parsed||!parsed.length) return false;
     RAW_MATCHES.length = 0;
     parsed.forEach(m => RAW_MATCHES.push(m));
@@ -2412,7 +2428,7 @@ async function loadFromFootballData() {
     RAW_MATCHES.length = 0;
     allMatches.forEach(m => RAW_MATCHES.push(m));
     try {
-      localStorage.setItem('fsp_matches_data', JSON.stringify(allMatches));
+      localStorage.setItem('fsp_matches_data', empacarPartidos(allMatches));
       localStorage.setItem('fsp_matches_file', 'football-data.co.uk (espejo automático)');
       localStorage.setItem('fsp_matches_ts', new Date().toISOString());
     } catch (e) { console.warn('localStorage lleno:', e.message); }
@@ -9443,7 +9459,7 @@ async function saveToLocalFolder() {
         await writable.close();
         showToast('✅ Guardado correctamente — ' + MATCHES.length + ' partidos');
         // También guardar en localStorage como respaldo
-        try { localStorage.setItem('fsp_matches_data', JSON.stringify(MATCHES)); } catch(e) {}
+        try { localStorage.setItem('fsp_matches_data', empacarPartidos(MATCHES)); } catch(e) {}
       } catch(userCancelled) {
         if (userCancelled.name !== 'AbortError') throw userCancelled;
         showToast('Guardado cancelado');
@@ -9483,7 +9499,7 @@ function loadSavedJson(input) {
       if (!Array.isArray(arr) || !arr.length) throw new Error('Formato inválido o sin partidos.');
       RAW_MATCHES.length = 0;
       arr.forEach(m => RAW_MATCHES.push(m));
-      try { localStorage.setItem('fsp_matches_data', JSON.stringify(arr)); } catch(e) {}
+      try { localStorage.setItem('fsp_matches_data', empacarPartidos(arr)); } catch(e) {}
       showToast('✅ ' + arr.length + ' partidos cargados desde ' + file.name);
       init();
     } catch(err) { showToast('❌ ' + err.message); }
