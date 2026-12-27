@@ -89,7 +89,25 @@ async function fetchLeagueSeason(code, season) {
   return { matches };
 }
 
+// La fuente falla a veces: se intenta tres veces antes de darse por vencido.
+async function conReintentos(code, season) {
+  for (let intento = 1; ; intento++) {
+    try { return await fetchLeagueSeason(code, season); }
+    catch (e) {
+      if (intento === 3) throw e;
+      await new Promise(r => setTimeout(r, intento * 3000));
+    }
+  }
+}
+
+function datosAnteriores(archivo) {
+  try { return JSON.parse(fs.readFileSync(archivo, 'utf8')); }
+  catch { return []; }
+}
+
 async function main() {
+  const anteriores = datosAnteriores(path.resolve(__dirname, '..', 'data', 'matches.json'));
+  let descargados = 0;
   const codes = Object.keys(LEAGUE_MAP);
   let allMatches = [];
   const summary = [];
@@ -100,17 +118,27 @@ async function main() {
     let error = null;
     for (const season of SEASONS) {
       try {
-        const result = await fetchLeagueSeason(code, season);
+        const result = await conReintentos(code, season);
         if (result.notFound) continue;
         leagueMatches = leagueMatches.concat(result.matches);
+        descargados += result.matches.length;
         seasonsFound++;
       } catch (e) {
+        // Si no se pudo bajar, se conserva lo que ya había: nunca se borra historial.
+        const guardados = anteriores.filter(m => m.LeagueName === LEAGUE_MAP[code] && m.Season === seasonLabel(season));
+        leagueMatches = leagueMatches.concat(guardados);
         error = e.message;
+        console.log(`  ! ${LEAGUE_MAP[code]} ${seasonLabel(season)}: ${e.message} — se conservan ${guardados.length} partidos anteriores`);
       }
     }
     allMatches = allMatches.concat(leagueMatches);
-    summary.push({ code, name: LEAGUE_MAP[code], matches: leagueMatches.length, seasonsFound, error: leagueMatches.length ? null : error });
+    summary.push({ code, name: LEAGUE_MAP[code], matches: leagueMatches.length, seasonsFound, error });
     console.log(`${leagueMatches.length ? '✓' : '✗'} ${LEAGUE_MAP[code]} (${code}): ${leagueMatches.length} partidos${error && !leagueMatches.length ? ' — ' + error : ''}`);
+  }
+
+  if (!descargados) {
+    console.error('No se descargó ningún partido — revisa si football-data.co.uk cambió de formato o está caído.');
+    process.exit(1);
   }
 
   const outDir = path.resolve(__dirname, '..', 'data');
@@ -124,10 +152,6 @@ async function main() {
   }, null, 2));
 
   console.log(`\nTotal: ${allMatches.length} partidos de ${summary.filter(s => s.matches).length}/${codes.length} ligas.`);
-  if (!allMatches.length) {
-    console.error('No se descargó ningún partido — revisa si football-data.co.uk cambió de formato o está caído.');
-    process.exit(1);
-  }
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
