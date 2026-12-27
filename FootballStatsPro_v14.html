@@ -4324,7 +4324,7 @@ INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
     paint(await callGemini(prompt, apiKey, paint));
   } catch(e) {
     const isAuthErr = /api key|unauthorized|401|403|unsupported|permission/i.test(e.message||'');
-    const isOverloaded = /overloaded|503|429|unavailable|quota/i.test(e.message||'');
+    const isOverloaded = /saturad|overloaded|503|429|unavailable|quota/i.test(e.message||'');
     resEl.innerHTML = `<div class="ai-panel">
       <div class="ai-badge" style="border-color:var(--red);color:var(--red);background:rgba(255,128,102,.1)">⚠️ Error</div>
       <div class="ai-response" style="color:var(--muted)">
@@ -6625,19 +6625,40 @@ async function callGeminiOnce(prompt, apiKey, model, onText) {
   return { text };
 }
 
+// Gemini a veces está saturado unos segundos: se prueba cada modelo y, si
+// todos fallan por eso, se espera un poco y se repite.
+const GEMINI_ESPERAS = [0, 3000, 8000];
 async function callGemini(prompt, apiKey, onText) {
   const clave = instruccionesIA() + '\u0000' + JSON.stringify(prompt);
   if (AI_CACHE.has(clave)) return AI_CACHE.get(clave);
-  let lastErr = null;
-  for (const model of GEMINI_MODELS) {
-    const result = await callGeminiOnce(prompt, apiKey, model, onText);
-    if (result.text !== undefined) { AI_CACHE.set(clave, result.text); return result.text; }
-    lastErr = result.error;
-    const retired = /no longer available|not available to new users|no est[aá] disponible/i.test(lastErr.message || '');
-    // saturado, retirado o inexistente: pasar de una al siguiente, sin esperar
-    if (![404, 429, 503].includes(result.status) && !retired) throw lastErr;
+  const inicio = Date.now();
+  let lastErr = null, estado = 0;
+  for (const espera of GEMINI_ESPERAS) {
+    if (espera) {
+      if (Date.now() - inicio > 45000) break; // no dejar a la persona esperando sin fin
+      onText?.('⏳ Gemini está ocupado, reintentando…');
+      await new Promise(r => setTimeout(r, espera));
+    }
+    for (const model of GEMINI_MODELS) {
+      let result;
+      try {
+        result = await callGeminiOnce(prompt, apiKey, model, onText);
+      } catch (e) { // corte a mitad de respuesta, demora o respuesta vacía
+        if (!navigator.onLine) throw new Error('No hay conexión a internet.');
+        result = { status: 503, error: e };
+      }
+      if (result.text !== undefined) { AI_CACHE.set(clave, result.text); return result.text; }
+      lastErr = result.error;
+      estado = result.status;
+      const retired = /no longer available|not available to new users|no est[aá] disponible/i.test(lastErr.message || '');
+      // saturado, retirado o inexistente: pasar al siguiente
+      if (![404, 429, 500, 502, 503, 504].includes(estado) && !retired) throw lastErr;
+    }
   }
-  throw lastErr || new Error('Ningún modelo de Gemini respondió.');
+  if (estado === 429) throw new Error('Gemini está saturado o se agotó tu límite de uso gratuito. Espera un rato y vuelve a intentar.');
+  if ([500, 502, 504].includes(estado) || /high demand|overloaded|unavailable|timed? ?out/i.test(lastErr.message || ''))
+    throw new Error('Gemini (el servicio de Google) está saturado en este momento. La app ya reintentó varias veces; espera un par de minutos y vuelve a intentar.');
+  throw lastErr;
 }
 
 // El texto de la IA se escapa antes de meterlo al HTML.
@@ -6750,7 +6771,7 @@ INSTRUCCIONES — sigue este orden, resumido, sin tablas, máximo 350 palabras:
     btn.innerHTML = '🔄 Ocultar análisis IA';
   } catch(e) {
     const isAuthErr = /api key|unauthorized|401|403|unsupported|permission/i.test(e.message||'');
-    const isOverloaded = /overloaded|503|429|unavailable|quota/i.test(e.message||'');
+    const isOverloaded = /saturad|overloaded|503|429|unavailable|quota/i.test(e.message||'');
     panel.innerHTML = `<div class="ai-panel" style="margin-top:10px">
       <div class="ai-badge" style="border-color:var(--red);color:var(--red);background:rgba(255,128,102,.1)">⚠️ Error</div>
       <div class="ai-response" style="color:var(--muted)">
