@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-26T16:08:03.244Z",
+  "generatedAt": "2026-12-27T02:52:19.770Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 9068,
+  "totalMatches": 9322,
   "leagues": [
     {
       "code": "E0",
@@ -63,10 +63,17 @@
       "error": null
     },
     {
+      "code": "I2",
+      "name": "Serie B",
+      "matches": 560,
+      "seasonsFound": 2,
+      "error": null
+    },
+    {
       "code": "F1",
       "name": "Ligue 1",
-      "matches": 432,
-      "seasonsFound": 2,
+      "matches": 126,
+      "seasonsFound": 1,
       "error": null
     },
     {
