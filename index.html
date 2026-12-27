@@ -6566,14 +6566,17 @@ const instruccionesIA = () => (localStorage.getItem('fsp_ia_instrucciones') || '
 const sistemaIA = () => instruccionesIA() ? REGLAS_ANALISTA + `\n\nInstrucciones del dueño sobre qué mostrar y cómo. Tienen prioridad sobre el formato y la extensión que pida el mensaje, pero nunca sobre las reglas anteriores:\n${instruccionesIA()}` : REGLAS_ANALISTA;
 function guardarInstruccionesIA(texto) { localStorage.setItem('fsp_ia_instrucciones', texto); }
 
+const REGLA_CHAT = '\n\nEsto es una conversación sobre un partido: contesta solo lo que se pregunta, en pocas frases. El formato de análisis pedido por el dueño aplícalo solo si piden el análisis completo. Si preguntan por algo que no está en los datos, dilo.';
+
 // Respuesta en streaming: onText recibe el texto acumulado a medida que llega.
 async function callGeminiOnce(prompt, apiKey, model, onText) {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: sistemaIA() }] },
-      contents: [{ parts: [{ text: prompt }] }],
+      systemInstruction: { parts: [{ text: sistemaIA() + (Array.isArray(prompt) ? REGLA_CHAT : '') }] },
+      // Un texto suelto es un análisis; una lista es una conversación.
+      contents: Array.isArray(prompt) ? prompt : [{ parts: [{ text: prompt }] }],
       generationConfig: { maxOutputTokens: 2500, thinkingConfig: thinkingConfigFor(model) }
     }),
     signal: AbortSignal.timeout(45000)
@@ -6607,7 +6610,7 @@ async function callGeminiOnce(prompt, apiKey, model, onText) {
 }
 
 async function callGemini(prompt, apiKey, onText) {
-  const clave = instruccionesIA() + '\u0000' + prompt;
+  const clave = instruccionesIA() + '\u0000' + JSON.stringify(prompt);
   if (AI_CACHE.has(clave)) return AI_CACHE.get(clave);
   let lastErr = null;
   for (const model of GEMINI_MODELS) {
@@ -6929,6 +6932,92 @@ function ultimosPartidos(equipo) {
   return filas.length ? tablaStats(['Marcador', 'Córn.', 'Amar.', 'Tiros'], filas) : '<div class="no-data-msg" style="padding:8px">Sin partidos en el historial.</div>';
 }
 
+// ── Preguntas sobre un partido ───────────────────────────────
+// Conversación con Gemini sobre el partido abierto. La IA solo ve lo que la app
+// le manda. Las preguntas se conservan hasta cerrar la app.
+const CHATS_PARTIDO = new Map(); // idPartido -> { turnos: [{p, r}], ocupado, error }
+const PREGUNTAS_RAPIDAS = ['¿Cuál es la mejor opción y por qué?', '¿Qué pasa con los córners?', '¿Qué pasa con las tarjetas?', '¿Cuál es el mayor riesgo?'];
+let CHAT_PARTIDO = null;
+
+function contextoPartido(f) {
+  const d = datosPartido(f);
+  const nombre = n => n.replace(/^\S+ /, '');
+  const totales = FILAS_STATS.map(([n, ok, a, b]) => `${nombre(n)}: ${[d.local, d.visita, d.cruces, d.liga].map(l => num1(promedio(l.filter(ok), m => (m[a] || 0) + (m[b] || 0)))).join(' / ')}`);
+  const propios = FILAS_STATS.map(([n, ok, a, b]) => `${nombre(n)}: ${num1(promedio(d.local.filter(ok), m => m[a] || 0))} / ${num1(promedio(d.visita.filter(ok), m => m[b] || 0))}`);
+  const dato = (m, mercado) => STAT_MARKETS[mercado].ok(m) ? STAT_MARKETS[mercado].total(m) : 'sin dato';
+  const ultimos = equipo => partidosDe(equipo).slice(0, 6).map(m => `${m.Date} ${m.HomeTeam} ${m.FTHG}-${m.FTAG} ${m.AwayTeam}; córners ${dato(m, 'corners')}, amarillas ${dato(m, 'cards')}, tiros ${dato(m, 'shots')}`).join('\n') || 'sin partidos';
+  const opciones = candidatos(f).sort((a, b) => b.prob - a.prob).map(p =>
+    `${p.label}: probabilidad estimada ${pctTxt(p.prob)}; cuota ${MI_CASA} ${p.quitada ? 'no la ofrece' : p.casa ?? 'sin dato'}; cuota promedio ${p.ref ?? 'sin dato'}; mínima aceptable ${minimoDe(p).toFixed(2)}; dictamen de la app ${dictamenDe(p.quitada ? null : p.casa || p.ref, p.prob, p).texto}`);
+  return [
+    `Datos del partido ${f.home} (local) vs ${f.away} (visitante), ${f.league || ''}, ${f.date || ''} ${f.time || ''}. Hoy es ${diaDe(new Date())}.`,
+    `Total por partido, promedios (${f.home} en casa / ${f.away} fuera / cruces / liga):\n${totales.join('\n')}`,
+    `Lo que hace cada equipo (${f.home} en casa / ${f.away} fuera):\n${propios.join('\n')}`,
+    `Opciones calculadas por la app:\n${opciones.join('\n') || 'no hay datos suficientes'}`,
+    `Últimos partidos de ${f.home}:\n${ultimos(f.home)}`,
+    `Últimos partidos de ${f.away}:\n${ultimos(f.away)}`,
+    textoClimaIA(f)
+  ].filter(Boolean).join('\n\n');
+}
+
+// El contexto va pegado a la primera pregunta; se recuerdan las últimas 8.
+function mensajesChat(contexto, turnos) {
+  const previos = turnos.slice(-8);
+  return previos.flatMap((t, i) => [
+    { role: 'user', parts: [{ text: i ? t.p : `${contexto}\n\nPregunta: ${t.p}` }] },
+    ...(i < previos.length - 1 ? [{ role: 'model', parts: [{ text: t.r }] }] : [])
+  ]);
+}
+
+function htmlChat(id) {
+  const c = CHATS_PARTIDO.get(id);
+  if (!c) return '';
+  return c.turnos.map(t => `<div style="align-self:flex-end;max-width:85%;background:var(--surface2);border:1px solid var(--accent);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--text)">${escaparHtml(t.p)}</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6;color:var(--text)">${t.r ? formatAI(t.r) : '<span style="color:var(--muted)">Pensando…</span>'}</div>`).join('')
+    + (c.error ? `<div style="font-size:12px;color:var(--red)">${escaparHtml(c.error)}</div>` : '');
+}
+function pintarChat(id) {
+  const el = document.getElementById('chatPartido');
+  if (el && el.dataset.partido === id) el.innerHTML = htmlChat(id);
+}
+
+async function preguntarPartido(rapida) {
+  const f = CHAT_PARTIDO;
+  const campo = () => document.getElementById('chatCampo');
+  const pregunta = String(rapida ?? campo()?.value ?? '').trim();
+  if (!f || !pregunta) return;
+  const clave = getAIKey();
+  if (!clave) { openApiKeyModal(() => preguntarPartido(pregunta)); return; }
+  const id = idPartido(f);
+  const c = CHATS_PARTIDO.get(id) || { turnos: [] };
+  CHATS_PARTIDO.set(id, c);
+  if (c.ocupado) return;
+  c.ocupado = true;
+  c.error = '';
+  const turno = { p: pregunta, r: '' };
+  c.turnos.push(turno);
+  if (rapida == null) campo().value = '';
+  pintarChat(id);
+  try {
+    await prepararClima([f]);
+    turno.r = await callGemini(mensajesChat(contextoPartido(f), c.turnos), clave, t => { turno.r = t; pintarChat(id); });
+  } catch (e) {
+    c.turnos.pop();
+    c.error = 'No se pudo responder: ' + e.message;
+    if (campo() && CHAT_PARTIDO === f && !campo().value) campo().value = pregunta;
+  }
+  c.ocupado = false;
+  pintarChat(id);
+}
+
+const seccionChat = f => `${tituloSeccion('Pregúntale a la IA sobre este partido')}
+  <div id="chatPartido" data-partido="${escaparHtml(idPartido(f))}" style="display:flex;flex-direction:column;gap:8px">${htmlChat(idPartido(f))}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${PREGUNTAS_RAPIDAS.map((t, i) => `<button class="fixture-filter-pill" style="font-size:11px;padding:6px 10px" onclick="preguntarPartido(PREGUNTAS_RAPIDAS[${i}])">${t}</button>`).join('')}</div>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <input id="chatCampo" class="filter-select" style="flex:1;min-width:0" maxlength="500" placeholder="Escribe tu pregunta" onkeydown="if(event.key==='Enter')preguntarPartido()">
+    <button class="combo-btn-primary" onclick="preguntarPartido()">Enviar</button>
+  </div>
+  <div style="font-size:10px;color:var(--muted);margin-top:4px">La IA solo ve los datos de este partido que tiene la app: no sabe de lesiones ni alineaciones.</div>`;
+
 // volver: índice de la combinada desde la que se abrió (o nada).
 function abrirAnalisis(i, volver) {
   const f = PARTIDOS_ABIERTOS[i];
@@ -6957,6 +7046,7 @@ function abrirAnalisis(i, volver) {
     ${EN_ARMADO ? `<div style="border:1px solid var(--accent);border-radius:8px;padding:10px;margin-top:10px;font-size:12px;color:var(--text)">Estás armando una apuesta (${EN_ARMADO.legs.length} ${EN_ARMADO.legs.length === 1 ? 'selección' : 'selecciones'}). Baja a "Opciones de este partido", toca una y dale Agregar.
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="combo-btn-secondary" onclick="nuevaApuesta()">Ver mi apuesta</button><button class="combo-btn-secondary" onclick="elegirPartido()">Cambiar de partido</button></div></div>` : ''}
     <button class="combo-btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="abrirCuotas(${i},'analisis')">Ver y cambiar las cuotas</button>
+    ${seccionChat(f)}
     <div id="climaAnalisis" data-partido="${escaparHtml(idPartido(f))}"></div>
     ${tituloSeccion('Total por partido (promedio)')}
     ${tablaStats([`${f.home} en casa`, `${f.away} fuera`, 'Cruces', 'Liga'], totales)}
@@ -6972,6 +7062,7 @@ function abrirAnalisis(i, volver) {
     ${ultimosPartidos(f.away)}`;
   document.getElementById('matchModal').style.display = 'flex';
   document.getElementById('matchModalBox').scrollTop = 0;
+  CHAT_PARTIDO = f;
   pintarClimaAnalisis(f);
 }
 
