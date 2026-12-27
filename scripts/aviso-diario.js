@@ -2,6 +2,7 @@
 // Lee data/fixtures.json. Sin las variables de envío solo imprime el mensaje.
 const fixtures = require('../data/fixtures.json');
 
+const VENTAJA = 1.02; // misma ventaja mínima (2%) que pide la app
 const MIN_CUOTA = 1.45; // mismo mínimo que usan las combinadas de la app
 const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
@@ -27,12 +28,10 @@ const picks = fixtures
   .sort((a, b) => b.p[2] - a.p[2])
   .slice(0, 3);
 
-const linea = ({ f, p }, i) => `${i + 1}. ${f.home} vs ${f.away} (${f.league})\n   ${p[0]} @${p[1].toFixed(2)} · ${Math.round(p[2] * 100)}% estimado`;
-const combinada = picks.length < 2 ? '' :
-  `\n\n🎯 Combinada de 2 (1 y 2): cuota ${(picks[0].p[1] * picks[1].p[1]).toFixed(2)} · ${Math.round(picks[0].p[2] * picks[1].p[2] * 100)}% de que salga`;
+const linea = ({ f, p }, i) => `${i + 1}. ${f.home} vs ${f.away} (${f.league})\n   ${p[0]} · ${Math.round(p[2] * 100)}% estimado\n   Promedio de las casas: ${p[1].toFixed(2)} (no alcanza). Solo vale la pena a ${(VENTAJA / p[2]).toFixed(2)} o más.`;
 const mensaje = !picks.length
   ? `${hoy}: no hay partidos con cuotas publicadas para hoy.`
-  : `⚽ ${hoy}\n\n` + picks.map(linea).join('\n') + combinada + '\n\nEs lo que reflejan las cuotas, no una garantía. +18.';
+  : `⚽ ${hoy}\n\n` + picks.map(linea).join('\n') + '\n\nEs lo que reflejan las cuotas, no una garantía. +18.';
 
 async function main() {
   console.log(mensaje);
