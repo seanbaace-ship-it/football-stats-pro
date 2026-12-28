@@ -9126,24 +9126,41 @@ function formularioTelegram() {
     <button class="modal-close" onclick="closeModal()">✕</button>
     <div style="font-size:16px;font-weight:900;color:var(--text)">Conectar Telegram</div>
     <ol style="font-size:12px;color:var(--muted2);line-height:1.6;padding-left:18px">
-      <li>En Telegram abre <b>@BotFather</b>, escribe /newbot y copia la clave (token) que te da.</li>
-      <li>Crea tu canal público y agrega ese bot como administrador.</li>
-      <li>Pega aquí la clave y el nombre del canal, con @.</li>
+      <li>En Telegram abre <b>@BotFather</b> (el del chulo azul) y escribe <b>/newbot</b>. Ponle un nombre y luego un usuario que termine en <b>bot</b>.</li>
+      <li>Te responde con una clave larga: tócala para copiarla.</li>
+      <li>En ese mismo mensaje toca el enlace <b>t.me/…</b> de tu bot nuevo y dale <b>Iniciar</b>.</li>
+      <li>Vuelve aquí, pega la clave y toca <b>Conectar</b>.</li>
     </ol>
     <label style="display:block;font-size:11px;color:var(--muted)">Clave del bot<input id="tgToken" type="password" autocomplete="off" style="${campo}" value="${escaparHtml(token)}"></label>
-    <label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">Canal<input id="tgChat" style="${campo}" placeholder="@micanal" value="${escaparHtml(chat)}"></label>
-    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarTelegram()">Guardar</button>
+    <label style="display:block;font-size:11px;color:var(--muted);margin-top:10px">Canal (déjalo vacío para que te llegue solo a ti)<input id="tgChat" style="${campo}" placeholder="Vacío = mi chat privado" value="${escaparHtml(chat)}"></label>
+    <button class="combo-btn-primary" style="width:100%;margin-top:14px" onclick="guardarTelegram()">Conectar</button>
     ${token ? '<button class="combo-btn-secondary" style="width:100%;margin-top:8px" onclick="quitarTelegram()">Desconectar</button>' : ''}`;
   campoDe('matchModal').style.display = 'flex';
 }
-function guardarTelegram() {
-  const token = campoDe('tgToken').value.trim(), chat = campoDe('tgChat').value.trim();
-  if (!/^\d+:[\w-]{30,}$/.test(token)) { showToast('Esa clave no parece de un bot de Telegram'); return; }
-  if (!/^(@\w{4,}|-?\d+)$/.test(chat)) { showToast('Escribe el canal con @, por ejemplo @micanal'); return; }
+// Sin canal, el chat se toma del último mensaje privado que recibió el bot
+// (el "Iniciar" que toca el dueño), así no hay que averiguar ningún número.
+async function guardarTelegram() {
+  const token = campoDe('tgToken').value.trim();
+  let chat = campoDe('tgChat').value.trim();
+  if (!/^\d+:[\w-]{30,}$/.test(token)) { showToast('Esa clave no parece de un bot: cópiala completa desde @BotFather', 5000); return; }
+  if (chat && !/^(@\w{4,}|-?\d+)$/.test(chat)) { showToast('El canal va con @, por ejemplo @micanal. O déjalo vacío.', 5000); return; }
+  const llamar = async (metodo, datos) => (await fetch(`https://api.telegram.org/bot${token}/${metodo}`, datos && { method: 'POST', body: new URLSearchParams(datos) })).json();
+  try {
+    if (!chat) {
+      const r = await llamar('getUpdates');
+      if (!r.ok) { showToast(r.error_code === 401 || r.error_code === 404 ? 'Telegram no reconoce esa clave' : 'Telegram: ' + r.description, 5000); return; }
+      const privado = r.result.map(u => u.message?.chat).filter(c => c?.type === 'private').pop();
+      if (!privado) { showToast('Falta un paso: abre tu bot en Telegram, toca Iniciar, escríbele "hola" y vuelve a tocar Conectar', 7000); return; }
+      if (!confirm(`¿Enviar los avisos al chat de ${privado.first_name || privado.username || privado.id}?`)) return;
+      chat = String(privado.id);
+      const prueba = await llamar('sendMessage', { chat_id: chat, text: '✅ DS Bet Intelligence quedó conectado.' });
+      if (!prueba.ok) { showToast('Telegram: ' + prueba.description, 5000); return; }
+    }
+  } catch (e) { showToast('No se pudo conectar con Telegram. Revisa tu internet.', 5000); return; }
   localStorage.setItem('fsp_telegram_token', token);
   localStorage.setItem('fsp_telegram_chat', chat);
   closeModal();
-  showToast('✅ Telegram conectado. Vuelve a tocar Enviar.');
+  showToast('✅ Telegram conectado', 4000);
 }
 function quitarTelegram() {
   localStorage.removeItem('fsp_telegram_token');
