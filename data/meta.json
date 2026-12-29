@@ -1,36 +1,36 @@
 {
-  "generatedAt": "2026-12-28T20:41:44.225Z",
+  "generatedAt": "2026-12-29T17:49:02.459Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 11134,
+  "totalMatches": 11227,
   "leagues": [
     {
       "code": "E0",
       "name": "Premier League",
-      "matches": 540,
+      "matches": 550,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E1",
       "name": "Championship",
-      "matches": 816,
+      "matches": 828,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E2",
       "name": "League One",
-      "matches": 784,
+      "matches": 796,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E3",
       "name": "League Two",
-      "matches": 790,
+      "matches": 802,
       "seasonsFound": 2,
       "error": null
     },
@@ -72,7 +72,7 @@
     {
       "code": "I2",
       "name": "Serie B",
-      "matches": 560,
+      "matches": 570,
       "seasonsFound": 2,
       "error": null
     },
@@ -100,42 +100,42 @@
     {
       "code": "B1",
       "name": "Pro League Bélgica",
-      "matches": 446,
+      "matches": 455,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "SC0",
       "name": "Scottish Premiership",
-      "matches": 339,
+      "matches": 345,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "SC1",
       "name": "Scottish Championship",
-      "matches": 276,
+      "matches": 279,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "SC2",
       "name": "Scottish League One",
-      "matches": 277,
+      "matches": 280,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "SC3",
       "name": "Scottish League Two",
-      "matches": 271,
+      "matches": 274,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "P1",
       "name": "Primeira Liga",
-      "matches": 440,
+      "matches": 444,
       "seasonsFound": 2,
       "error": null
     },
@@ -156,7 +156,7 @@
     {
       "code": "EC",
       "name": "National League",
-      "matches": 830,
+      "matches": 839,
       "seasonsFound": 2,
       "error": null
     }
