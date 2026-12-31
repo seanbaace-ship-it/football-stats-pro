@@ -1,14 +1,22 @@
 {
-  "generatedAt": "2026-12-31T17:59:09.039Z",
-  "sourceLastModified": "Tue, 29 Dec 2026 11:12:25 GMT",
-  "totalFixtures": 58,
+  "generatedAt": "2026-12-31T23:47:43.753Z",
+  "sourceLastModified": "Thu, 31 Dec 2026 20:54:20 GMT",
+  "totalFixtures": 132,
   "leagues": [
     "Championship",
+    "La Liga",
     "League One",
     "League Two",
+    "Ligue 1",
+    "Ligue 2",
     "National League",
     "Premier League",
     "Primeira Liga",
-    "Scottish Premiership"
+    "Scottish Championship",
+    "Scottish League One",
+    "Scottish League Two",
+    "Scottish Premiership",
+    "Segunda División",
+    "Serie A"
   ]
 }
