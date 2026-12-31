@@ -1,36 +1,36 @@
 {
-  "generatedAt": "2026-12-29T17:49:02.459Z",
+  "generatedAt": "2026-12-31T17:46:35.140Z",
   "seasons": [
     "2627",
     "2526"
   ],
-  "totalMatches": 11227,
+  "totalMatches": 11285,
   "leagues": [
     {
       "code": "E0",
       "name": "Premier League",
-      "matches": 550,
+      "matches": 560,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E1",
       "name": "Championship",
-      "matches": 828,
+      "matches": 840,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E2",
       "name": "League One",
-      "matches": 796,
+      "matches": 808,
       "seasonsFound": 2,
       "error": null
     },
     {
       "code": "E3",
       "name": "League Two",
-      "matches": 802,
+      "matches": 814,
       "seasonsFound": 2,
       "error": null
     },
@@ -107,7 +107,7 @@
     {
       "code": "SC0",
       "name": "Scottish Premiership",
-      "matches": 345,
+      "matches": 351,
       "seasonsFound": 2,
       "error": null
     },
@@ -135,7 +135,7 @@
     {
       "code": "P1",
       "name": "Primeira Liga",
-      "matches": 444,
+      "matches": 447,
       "seasonsFound": 2,
       "error": null
     },
@@ -156,7 +156,7 @@
     {
       "code": "EC",
       "name": "National League",
-      "matches": 839,
+      "matches": 842,
       "seasonsFound": 2,
       "error": null
     }
